@@ -1,0 +1,51 @@
+name: Checks
+
+# The one workflow (fleet rule), on GitHub-hosted runners only. Push to master or a pull request: lint, format, the
+# Python tests, and the contract checks that run from the repo alone (R26: CI runs from contracts.lock.json; UNITE is not
+# checked out, so its parity tests skip and the lock/header checks run in lock-only mode). The Unreal project is built
+# and its automation tests run locally (Scripts/verify_all.ps1 -Unreal): GitHub's runners have no Unreal Engine.
+# Nothing is deployed yet: PoBoxUnreal has no web surface in the first attempt (docs/ROADMAP.md).
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          lfs: true
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Install Python dependencies
+        run: python -m pip install "pytest>=8.0" "ruff==0.17.6" "mujoco==4.0.0" numpy onnx onnxruntime
+
+      - name: Lint
+        run: ruff check .
+
+      - name: Format
+        run: ruff format --check .
+
+      - name: Contract lock and generated header (lock-only without UNITE)
+        run: python training/contract.py --check
+
+      - name: Every .onnx has its sidecar, card and log (R23, R39)
+        run: python -m pytest -q tests
+
+      - name: The Unreal brain inventory names only conforming brains
+        run: python -c "import json; pin=json.load(open('contracts.lock.json'))['creatures'][0]['interface_sha256_16']; r=json.load(open('agents/registry.json')); a=r.get('agents', r.get('policies', [])); bad=[x['name'] for x in a if x.get('interface_sha256_16')!=pin]; assert not bad, bad; print(len(a), 'brains, all on the locked interface', pin)"

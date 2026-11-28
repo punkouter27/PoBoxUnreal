@@ -1,9 +1,11 @@
 #pragma once
 
-// The first-attempt game shell: one R1 in the ring, steered and shoved by the player, filmed by a broadcast camera.
+// The first-attempt game shell: two R1s in the ring (red_, blue_) on one shared footwork brain, filmed by a broadcast
+// camera. The player steers red; blue's autopilot closes in and circles (B: both on autopilot, a demo).
 //   W/S, A/D   forward / lateral velocity command (inside the skill's command ranges)
 //   Q/E        yaw rate command
-//   Left click shove the R1 away from the camera (a velocity change <= 0.8 m/s, the envelope's push)
+//   B          autopilot for red too (demo; also after 30 s without input)
+//   Left click shove red away from the camera (a velocity change <= 0.8 m/s, the envelope's push)
 //   R          reset to the home pose      H   PD hold / policy
 //   M          show the Mannequin display mesh (IK Retargeter)    P   show the sim proxy
 //   Tab / F1   /diag                        RMB drag + wheel: orbit / zoom
@@ -53,13 +55,21 @@ private:
 	void Reset();
 	void ToggleDisplay();
 	void ToggleProxy();
+	void ToggleDemo() { bDemo = !bDemo; }
+	void Autopilot(int32 Me, int32 Other, float DeltaTime);
+	ABoxCreatureVisual* VisualOf(const TCHAR* Prefix) const;
 	void DismissHome() { bShowHome = false; bShowSettings = false; }
 	void ZoomIn() { Distance = FMath::Clamp(Distance - 40.f, 150.f, 1400.f); }
 	void ZoomOut() { Distance = FMath::Clamp(Distance + 40.f, 150.f, 1400.f); }
 	void UpdateCamera(float DeltaTime);
 	void RunSelfTest(float DeltaTime);
 
-	TWeakObjectPtr<ABoxCreatureVisual> Visual;
+	TWeakObjectPtr<ABoxCreatureVisual> Visual;		// red (the player's fighter)
+	TArray<TWeakObjectPtr<ABoxCreatureVisual>> Visuals;
+	bool bDemo = false;
+	double IdleS = 0.0;
+	double CircleSign[2] = { 1.0, -1.0 };
+	double CircleFlipS[2] = { 4.0, 6.0 };
 	TWeakObjectPtr<class ACameraActor> Camera;
 	float Yaw = -140.f, Pitch = -12.f, Distance = 520.f;
 	FVector Focus = FVector(0, 0, 90);
@@ -78,7 +88,7 @@ public:
 	virtual void DrawHUD() override;
 
 	/** The /diag lines (also logged by the self-test). */
-	static TArray<FString> DiagLines(const UBoxController* C, const ABoxCreatureVisual* V);
+	static TArray<FString> DiagLines(const UBoxController* C, const TArray<const ABoxCreatureVisual*>& V);
 
 private:
 	void DrawCorners();

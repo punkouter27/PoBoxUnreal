@@ -1,4 +1,4 @@
-"""PPO for the R1 footwork skill on the real-Earth env (R35-R39).
+"""PPO for the R1 footwork skill on the real-Earth env (R35-R39): two R1s per arena, one shared policy.
 
     uv run --no-project --python 3.12 --with mujoco==4.0.0 --with numpy --with torch python training/ppo.py \
         --minutes 12 --run footwork_r1
@@ -69,7 +69,9 @@ class Critic(nn.Module):
 
 def hardware() -> str:
     cpu = platform.processor() or "cpu"
-    return f"{platform.node()} {cpu} x{os.cpu_count()} (CPU MuJoCo {E.mujoco.__version__}, torch {torch.__version__} cpu)"
+    return (
+        f"{platform.node()} {cpu} x{os.cpu_count()} (CPU MuJoCo {E.mujoco.__version__}, torch {torch.__version__} cpu)"
+    )
 
 
 def train(a) -> Path:
@@ -82,7 +84,7 @@ def train(a) -> Path:
     out = RUNS / a.run
     out.mkdir(parents=True, exist_ok=True)
 
-    venv = E.VecEnv(a.workers, a.per_worker, seed=a.seed)
+    venv = E.VecEnv(a.workers, a.arenas_per_worker, seed=a.seed)
     N, T = venv.num_envs, a.horizon
     n_obs, n_act = iface.n_obs, iface.n_action
     actor, critic = Actor(n_obs, n_act), Critic(n_obs)
@@ -92,7 +94,9 @@ def train(a) -> Path:
     obs = torch.as_tensor(venv.reset())
     ep_ret = np.zeros(N)
     steps, it = 0, 0
-    cols = ["iter", "env_steps", "wall_s", "mean_return", "mean_ep_len_s", "fall_rate"] + [f"r_{k}" for k in E.CORE_TERMS]
+    cols = ["iter", "env_steps", "wall_s", "mean_return", "mean_ep_len_s", "fall_rate"] + [
+        f"r_{k}" for k in E.CORE_TERMS
+    ]
     f = open(out / "train_log.csv", "w", newline="", encoding="utf-8")
     w = csv.writer(f)
     w.writerow(cols)
@@ -118,7 +122,7 @@ def train(a) -> Path:
                     B_logp[t] = dist.log_prob(act).sum(-1)
                     B_val[t] = critic(obs)
                 ts = time.time()
-                nobs, rew, terms, term, trunc, final, _ep = venv.step(act.numpy())
+                nobs, rew, terms, term, trunc, final = venv.step(act.numpy())
                 t_sim += time.time() - ts
                 rew = rew.astype(np.float64)
                 if trunc.any():  # timeout is a truncation: bootstrap from the true final observation (R36)
@@ -178,14 +182,19 @@ def train(a) -> Path:
             # mean episode length estimated from the step count over episodes finished (or the horizon)
             mean_len = (N * T * iface.control_dt / len(finished)) if finished else T * iface.control_dt
             per_term = term_sum / (N * T)
-            w.writerow([it, steps, round(wall, 2), round(mean_ret, 4), round(mean_len, 3), round(fall_rate, 4)]
-                       + [f"{v:.6g}" for v in per_term])
+            w.writerow(
+                [it, steps, round(wall, 2), round(mean_ret, 4), round(mean_len, 3), round(fall_rate, 4)]
+                + [f"{v:.6g}" for v in per_term]
+            )
             f.flush()
             if a.bench_cb:
                 a.bench_cb(t_sim, t_learn, T)
             if it % a.log_every == 0 or it == 1:
-                print(f"it {it:4d} steps {steps:9,d} wall {wall:6.0f}s  {steps / wall:6.0f} sps  ret {mean_ret:8.2f}  "
-                      f"len {mean_len:5.2f}s  fall {fall_rate:.2f}  std {actor.log_std.exp().mean():.3f}", flush=True)
+                print(
+                    f"it {it:4d} steps {steps:9,d} wall {wall:6.0f}s  {steps / wall:6.0f} sps  ret {mean_ret:8.2f}  "
+                    f"len {mean_len:5.2f}s  fall {fall_rate:.2f}  std {actor.log_std.exp().mean():.3f}",
+                    flush=True,
+                )
     finally:
         f.close()
         venv.close()
@@ -204,12 +213,23 @@ def train(a) -> Path:
         "mujoco": E.mujoco.__version__,
         "torch": torch.__version__,
         "hyperparameters": {
-            "gamma": a.gamma, "lam": a.lam, "clip": a.clip, "lr": a.lr, "epochs": a.epochs,
-            "minibatches": a.minibatches, "horizon": T, "entropy": a.entropy, "max_grad_norm": 0.5,
-            "init_log_std": -0.7, "workers": a.workers, "per_worker": a.per_worker,
+            "gamma": a.gamma,
+            "lam": a.lam,
+            "clip": a.clip,
+            "lr": a.lr,
+            "epochs": a.epochs,
+            "minibatches": a.minibatches,
+            "horizon": T,
+            "entropy": a.entropy,
+            "max_grad_norm": 0.5,
+            "init_log_std": -0.7,
+            "workers": a.workers,
+            "arenas_per_worker": a.arenas_per_worker,
+            "robots_per_arena": 2,
         },
         "network": {"kind": "mlp", "export": "deterministic_mean", "hidden": HIDDEN, "activation": "elu"},
         "banner": contract.banner(iface, envl),
+        "training_note": E.TRAINING_NOTE,
     }
     (out / "run.json").write_text(json.dumps(run, indent=2) + "\n", encoding="utf-8")
     print(f"done: {steps:,} env steps in {wall:.0f} s -> {out}", flush=True)
@@ -222,7 +242,7 @@ def parser():
     ap.add_argument("--minutes", type=float, default=12.0, help="wall-clock budget (the smoke/dev cap is 15)")
     ap.add_argument("--max-steps", type=int, default=10**9)
     ap.add_argument("--workers", type=int, default=max(1, (os.cpu_count() or 4) - 2))
-    ap.add_argument("--per-worker", type=int, default=12)
+    ap.add_argument("--arenas-per-worker", type=int, default=6, help="each arena holds two R1s (red_, blue_)")
     ap.add_argument("--horizon", type=int, default=32)
     ap.add_argument("--epochs", type=int, default=5)
     ap.add_argument("--minibatches", type=int, default=4)

@@ -1,0 +1,23 @@
+{
+  "_comment": "Every .onnx in this repo (R22, R23). The Unreal loader treats a brain as OWN only if its policy_sha256 is listed here; anything else is foreign and needs sidecar portable:true (R41).",
+  "app": "PoBoxUnreal",
+  "policies": [
+    {
+      "name": "footwork_r1_smoke",
+      "path": "training/models/footwork_r1_smoke/footwork_r1_smoke.onnx",
+      "app": "PoBoxUnreal",
+      "creature": "unitree_r1_a5",
+      "skill": "footwork",
+      "tier": "smoke",
+      "n_obs": 131,
+      "n_action": 28,
+      "interface_sha256_16": "94377ebae772ff6c",
+      "policy_sha256": "c76f63a83fc97fb8ab9b2389390c03e216c76f15000c027f8f42ae0be3f8ddc2",
+      "status": "smoke",
+      "portable": false,
+      "robot_ready": false,
+      "training_note": "trained as two R1s sharing a ring, shared policy, opponent not observed",
+      "note": "first-attempt smoke brain (489,984 steps, 722 s CPU): proves the pipeline, not the behaviour; never portable at this tier (R41)."
+    }
+  ]
+}

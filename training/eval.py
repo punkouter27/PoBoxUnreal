@@ -4,6 +4,7 @@
         training/models/<name>/<name>.onnx [--episodes 20]
 
 The ONNX file itself is run (onnxruntime CPU), not the trainer's network, so the numbers belong to the artifact.
+Both R1s of an arena run on the policy (the opponent is present, as in training) and each is recorded as one episode.
 Each corner is the nominal ring world (no randomisation, no observation noise; friction 0.8, latency 10 ms) with that
 corner's parameter pinned at the envelope extreme. Commands are resampled as in training (stand share included).
 
@@ -29,6 +30,8 @@ import env as E  # noqa: E402
 
 
 def _episode(args):
+    """One arena episode: both R1s on the policy until each has ended once (fall or timeout). A robot that falls
+    first is re-spawned so the other keeps its opponent; only each robot's first episode is recorded."""
     onnx_path, corner, overrides, seed, episode_s = args
     import onnxruntime as ort
 
@@ -36,22 +39,31 @@ def _episode(args):
     so.intra_op_num_threads = 1
     sess = ort.InferenceSession(onnx_path, so, providers=["CPUExecutionProvider"])
     name = sess.get_inputs()[0].name
-    e = E.Env(E.EnvConfig(randomise=False, obs_noise=False, overrides=overrides, episode_s=episode_s, seed=seed))
-    obs = e.reset()
-    fell, err, n_err, peak, hits, t = False, 0.0, 0, 0.0, 0, 0.0
-    while True:
-        a = sess.run(None, {name: obs[None, :].astype(np.float32)})[0][0]
-        obs, _r, _terms, term, trunc, info = e.step(a)
-        peak = max(peak, info["peak_torque_frac"])
-        hits += info["limit_hits"]
-        if info["moving"]:
-            err += info["lin_vel_err"]
-            n_err += 1
-        t = info["ep_len_s"]
-        if term or trunc:
-            fell = bool(term)
-            break
-    return corner, {"fell": fell, "minutes": t / 60.0, "err": err, "n_err": n_err, "peak": peak, "hits": hits}
+    arena = E.Arena(E.EnvConfig(randomise=False, obs_noise=False, overrides=overrides, episode_s=episode_s, seed=seed))
+    obs = arena.reset()
+    rec = [dict(fell=False, minutes=0.0, err=0.0, n_err=0, peak=0.0, hits=0, done=False) for _ in range(2)]
+    while not all(r["done"] for r in rec):
+        acts = [sess.run(None, {name: obs[k : k + 1].astype(np.float32)})[0][0] for k in range(2)]  # [1, 131] graph
+        res = arena.step(acts)
+        done = []
+        for k, (o, _r, _terms, term, trunc, info) in enumerate(res):
+            obs[k] = o
+            r = rec[k]
+            if not r["done"]:
+                r["peak"] = max(r["peak"], info["peak_torque_frac"])
+                r["hits"] += info["limit_hits"]
+                if info["moving"]:
+                    r["err"] += info["lin_vel_err"]
+                    r["n_err"] += 1
+                r["minutes"] = info["ep_len_s"] / 60.0
+                if term or trunc:
+                    r["fell"], r["done"] = bool(term), True
+            done.append(term or trunc)
+        if not all(r["done"] for r in rec):
+            for k, d in enumerate(done):
+                if d:  # re-spawn it alone: the robot still being recorded keeps its opponent
+                    obs[k] = arena.reset_robot(k)
+    return corner, [{k: v for k, v in r.items() if k != "done"} for r in rec]
 
 
 def evaluate(onnx_path, episodes=None, episode_s=E.EPISODE_S, processes=None) -> dict:
@@ -60,7 +72,7 @@ def evaluate(onnx_path, episodes=None, episode_s=E.EPISODE_S, processes=None) ->
     episodes = int(episodes or ev["episodes_min"])
     jobs = []
     for corner, ov in ev["corners"].items():
-        for k in range(episodes):
+        for k in range((episodes + 1) // 2):  # two robots per arena episode
             jobs.append((str(Path(onnx_path).resolve()), corner, dict(ov), 10_000 + k, episode_s))
     procs = processes or max(1, (os.cpu_count() or 4) - 2)
     with mp.get_context("spawn").Pool(procs) as pool:
@@ -68,7 +80,7 @@ def evaluate(onnx_path, episodes=None, episode_s=E.EPISODE_S, processes=None) ->
     out = {}
     passmark = ev["pass"]
     for corner in ev["corners"]:
-        rs = [r for c, r in results if c == corner]
+        rs = [r for c, pair in results if c == corner for r in pair]
         minutes = sum(r["minutes"] for r in rs)
         n_err = sum(r["n_err"] for r in rs)
         res = {

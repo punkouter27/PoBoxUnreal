@@ -1,4 +1,0 @@
-[pobox] training unitree_r1_a5 contract interface 94377ebae772ff6ce29d36bfbd90a71c86ffaba5cbc88a2639ac0bf3332650e9 morphology 011b3ffb8e776ff9 physics 7072afd507e5c21d envelope v2 613d2fecdf1ddd592d493148d63ef94950a3db1e894a05d032e671e5300692ce
-it    1 steps     8,448 wall     28s     300 sps  ret      nan  len  0.64s  fall 0.00  std 0.497
-it   20 steps   168,960 wall     76s    2215 sps  ret    72.30  len  1.18s  fall 1.00  std 0.494
-it   40 steps   337,920 wall    121s    2800 sps  ret    77.66  len  1.38s  fall 1.00  std 0.490

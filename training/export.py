@@ -67,8 +67,9 @@ def export_onnx(run_dir: Path, out: Path, iface) -> float:
     actor.load_state_dict(ck["actor"])
     model = Mean(actor).eval()
     dummy = torch.zeros(1, iface.n_obs)
-    torch.onnx.export(model, dummy, str(out), input_names=["obs"], output_names=["action"], opset_version=OPSET,
-                      dynamo=False)
+    torch.onnx.export(
+        model, dummy, str(out), input_names=["obs"], output_names=["action"], opset_version=OPSET, dynamo=False
+    )
     import onnxruntime as ort
 
     sess = ort.InferenceSession(str(out), providers=["CPUExecutionProvider"])
@@ -102,6 +103,7 @@ def write_card(path: Path, run: dict, envl: dict, iface, tier: str, corners: dic
             "gait_period_s": contract.APP["gait_period_s"],
             "stand_share": E.STAND_SHARE,
             "app": "PoBoxUnreal",
+            "training_note": E.TRAINING_NOTE,
         },
         "tier": tier,
         "env": {
@@ -114,7 +116,9 @@ def write_card(path: Path, run: dict, envl: dict, iface, tier: str, corners: dic
                 "base_pos_std_m": E.RESET["base_pos_std_m"],
             },
             "command_resample_s": list(ee["command_resample_s"]),
-            "terrain": "heightfield 20 x 20 m, 0.1 m spacing, rewritten each episode (planar slope + uniform roughness)",
+            "terrain": "heightfield 20 x 20 m, 0.1 m spacing, redrawn per arena (planar slope + uniform roughness)",
+            "arena": "two R1s (red_, blue_) per arena via MjSpec attach, 1.5-3 m apart facing each other; a fallen "
+            "robot re-spawns alone >= 1.2 m from the other; a timeout rebuilds the arena",
             "latency": "delay line of physics substeps (5 ms resolution)",
             "scene": "training/assets/train_terrain.xml",
         },
@@ -135,7 +139,11 @@ def write_card(path: Path, run: dict, envl: dict, iface, tier: str, corners: dic
             "banner": run["banner"],
         },
         "logs": {"file": "train_log.csv"},
-        "eval": {"corners": corners, "runner": "training/eval.py (onnxruntime CPU on the exported .onnx)"},
+        "eval": {
+            "corners": corners,
+            "runner": "training/eval.py (onnxruntime CPU on the exported .onnx; both R1s of each arena on the policy, "
+            "opponent present, each robot one recorded episode)",
+        },
     }
     if steps_per_s:
         card["benchmark"] = {"steps_per_s": steps_per_s, "tool": "benchmark.ps1"}
@@ -158,8 +166,11 @@ def run_tool(args: list[str]) -> tuple[int, str]:
 
 def update_registry(entry: dict) -> None:
     reg = json.loads(REGISTRY.read_text(encoding="utf-8")) if REGISTRY.is_file() else {}
-    reg.setdefault("_comment", "Every .onnx in this repo (R22, R23). The Unreal loader treats a brain as OWN only if its "
-                               "policy_sha256 is listed here; anything else is foreign and needs sidecar portable:true (R41).")
+    reg.setdefault(
+        "_comment",
+        "Every .onnx in this repo (R22, R23). The Unreal loader treats a brain as OWN only if its "
+        "policy_sha256 is listed here; anything else is foreign and needs sidecar portable:true (R41).",
+    )
     reg["app"] = "PoBoxUnreal"
     policies = [p for p in reg.get("policies", []) if p["name"] != entry["name"]]
     reg["policies"] = policies + [entry]
@@ -193,8 +204,15 @@ def main(argv=None) -> int:
     write_card(card_path, run, envl, iface, tier, corners, benchmark_steps_per_s())
 
     code, text = run_tool(
-        [str(unite_tool("verify_policy.py")), str(onnx_path), "--creature", iface.creature, "--check", "--write",
-         "--require-card"]
+        [
+            str(unite_tool("verify_policy.py")),
+            str(onnx_path),
+            "--creature",
+            iface.creature,
+            "--check",
+            "--write",
+            "--require-card",
+        ]
     )
     print(text)
     if code:
@@ -206,8 +224,13 @@ def main(argv=None) -> int:
         {
             "ort_vs_torch_max_abs_diff": diff,
             "app": "PoBoxUnreal",
-            "training_provenance": {"run": a.run, "env_steps": run["env_steps"], "wall_s": run["wall_s"],
-                                    "hardware": run["hardware"], "trainer": "training/ppo.py"},
+            "training_provenance": {
+                "run": a.run,
+                "env_steps": run["env_steps"],
+                "wall_s": run["wall_s"],
+                "hardware": run["hardware"],
+                "trainer": "training/ppo.py",
+            },
             "command_ranges": contract.APP["command_ranges"],
             "gait_period_s": contract.APP["gait_period_s"],
         }
@@ -230,8 +253,9 @@ def main(argv=None) -> int:
             "status": tier,
             "portable": bool(sc.get("portable")),
             "robot_ready": bool(sc.get("robot_ready")),
+            "training_note": E.TRAINING_NOTE,
             "note": f"first-attempt {tier} brain ({run['env_steps']:,} steps, {run['wall_s']:.0f} s CPU): proves the "
-                    "pipeline, not the behaviour; never portable at this tier (R41).",
+            "pipeline, not the behaviour; never portable at this tier (R41).",
         }
     )
     return code2

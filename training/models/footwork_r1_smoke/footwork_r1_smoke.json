@@ -1,0 +1,81 @@
+{
+  "policy_name": "footwork_r1_smoke",
+  "creature": "unitree_r1_a5",
+  "n_obs": 131,
+  "n_action": 28,
+  "opset": 17,
+  "input": "obs[1, 131]",
+  "output": "action[1, 28]",
+  "interface_sha256": "94377ebae772ff6ce29d36bfbd90a71c86ffaba5cbc88a2639ac0bf3332650e9",
+  "interface_sha256_16": "94377ebae772ff6c",
+  "morphology_sha256": "011b3ffb8e776ff96716dac2080c6a1b7201e90cccff411d3ade03810d23992c",
+  "physics_sha256": "7072afd507e5c21da2ac81a72a2bf7fba5bd8f3b9130ae23f14c0c9b58df9c4a",
+  "policy_sha256": "c76f63a83fc97fb8ab9b2389390c03e216c76f15000c027f8f42ae0be3f8ddc2",
+  "mujoco": "4.0.0",
+  "contract_path": "PoPunkouterSoftware/docs/unite/creatures/unitree_r1_a5/contract.json",
+  "status": "conforming",
+  "training_card": "footwork_r1_smoke.training.json",
+  "training_card_sha256": "3078978cd0b7d6c3957497b02b0f08f3a24e16986936439cfc4318561c06c2d4",
+  "envelope_version": 2,
+  "envelope_sha256_16": "613d2fecdf1ddd59",
+  "tier": "smoke",
+  "skill": "footwork",
+  "portable": false,
+  "not_portable_reasons": [
+    "tier smoke is never portable; retrain at release (>= 10,000,000 steps)",
+    "eval nominal: falls_per_min 33.389 > 1.0",
+    "eval nominal: lin_vel_err_mps 0.4924 > 0.25",
+    "eval nominal: peak_torque_frac 1.0 > 0.9 of the actuator limit",
+    "eval friction_lo: falls_per_min 34.783 > 1.0",
+    "eval friction_lo: lin_vel_err_mps 0.452 > 0.25",
+    "eval friction_hi: falls_per_min 33.149 > 1.0",
+    "eval friction_hi: lin_vel_err_mps 0.4911 > 0.25",
+    "eval friction_hi: peak_torque_frac 1.0 > 0.9 of the actuator limit",
+    "eval payload_hi: falls_per_min 35.778 > 1.0",
+    "eval payload_hi: lin_vel_err_mps 0.4983 > 0.25",
+    "eval payload_hi: peak_torque_frac 1.0 > 0.9 of the actuator limit",
+    "eval motor_weak: falls_per_min 33.389 > 1.0",
+    "eval motor_weak: lin_vel_err_mps 0.4924 > 0.25",
+    "eval latency_max: falls_per_min 33.708 > 1.0",
+    "eval latency_max: lin_vel_err_mps 0.5013 > 0.25",
+    "eval latency_max: peak_torque_frac 1.0 > 0.9 of the actuator limit",
+    "eval push: falls_per_min 33.389 > 1.0",
+    "eval push: lin_vel_err_mps 0.4924 > 0.25",
+    "eval push: peak_torque_frac 1.0 > 0.9 of the actuator limit",
+    "eval slope: falls_per_min 50.167 > 1.0",
+    "eval slope: lin_vel_err_mps 0.7656 > 0.25",
+    "eval rough: falls_per_min 42.857 > 1.0",
+    "eval rough: lin_vel_err_mps 0.6511 > 0.25",
+    "eval sensor_noise: falls_per_min 37.36 > 1.0",
+    "eval sensor_noise: lin_vel_err_mps 0.5335 > 0.25"
+  ],
+  "robot_ready": false,
+  "not_robot_ready_reasons": [
+    "tier 'smoke' is not 'robot'; a physical robot needs tier robot (R43)",
+    "not portable, so not robot-ready"
+  ],
+  "ort_vs_torch_max_abs_diff": 2.980232238769531e-07,
+  "app": "PoBoxUnreal",
+  "training_provenance": {
+    "run": "footwork_r1",
+    "env_steps": 489984,
+    "wall_s": 721.6,
+    "hardware": "WIN-C2ANEVBHN6Q Intel64 Family 6 Model 198 Stepping 2, GenuineIntel x24 (CPU MuJoCo 4.0.0, torch 2.15.0+cpu cpu)",
+    "trainer": "training/ppo.py"
+  },
+  "command_ranges": {
+    "vx": [
+      -0.5,
+      1.0
+    ],
+    "vy": [
+      -0.3,
+      0.3
+    ],
+    "wz": [
+      -1.0,
+      1.0
+    ]
+  },
+  "gait_period_s": 0.8
+}

@@ -40,7 +40,7 @@ def main() -> None:
             trainer="training/ppo.py (PPO, CPU MuJoCo VecEnv)",
             script="training/ppo.py",
             args=" ".join(ARGS),
-            num_envs=a.workers * a.per_worker,
+            num_envs=a.workers * a.arenas_per_worker * 2,
             horizon=a.horizon,
             net=ppo.HIDDEN,
             config_hash=core.workload_id({k: v for k, v in vars(a).items() if k != "run"}),

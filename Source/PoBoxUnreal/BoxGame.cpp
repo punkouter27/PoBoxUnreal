@@ -34,7 +34,7 @@ ABoxPlayerController::ABoxPlayerController()
 void ABoxPlayerController::BeginPlay()
 {
 	Super::BeginPlay();
-	for (TActorIterator<ABoxCreatureVisual> It(GetWorld()); It; ++It) { Visual = *It; break; }
+	Visual = VisualOf(TEXT("red_"));
 	FActorSpawnParameters P;
 	P.Name = TEXT("BroadcastCamera");
 	Camera = GetWorld()->SpawnActor<ACameraActor>(ACameraActor::StaticClass(), FTransform::Identity, P);
@@ -59,10 +59,17 @@ void ABoxPlayerController::SetupInputComponent()
 	InputComponent->BindKey(EKeys::H, IE_Pressed, this, &ABoxPlayerController::ToggleHold);
 	InputComponent->BindKey(EKeys::M, IE_Pressed, this, &ABoxPlayerController::ToggleDisplay);
 	InputComponent->BindKey(EKeys::P, IE_Pressed, this, &ABoxPlayerController::ToggleProxy);
+	InputComponent->BindKey(EKeys::B, IE_Pressed, this, &ABoxPlayerController::ToggleDemo);
 	InputComponent->BindKey(EKeys::Enter, IE_Pressed, this, &ABoxPlayerController::DismissHome);
 	InputComponent->BindKey(EKeys::Escape, IE_Pressed, this, &ABoxPlayerController::DismissHome);
 	InputComponent->BindKey(EKeys::MouseScrollUp, IE_Pressed, this, &ABoxPlayerController::ZoomIn);
 	InputComponent->BindKey(EKeys::MouseScrollDown, IE_Pressed, this, &ABoxPlayerController::ZoomOut);
+}
+
+ABoxCreatureVisual* ABoxPlayerController::VisualOf(const TCHAR* Prefix) const
+{
+	for (TActorIterator<ABoxCreatureVisual> It(GetWorld()); It; ++It) if (It->FighterPrefix == Prefix) return *It;
+	return nullptr;
 }
 
 UBoxController* ABoxPlayerController::GetBoxController() const
@@ -89,7 +96,7 @@ void ABoxPlayerController::Shove()
 	Dir = Dir.GetSafeNormal() * 0.6;	// m/s, inside the envelope's 0.8
 	double Mj[3];
 	BoxConvert::DirToMj(Dir, Mj);
-	C->RequestPush(FVector(Mj[0], Mj[1], Mj[2]));
+	C->RequestPush(Visual->GetFighterIndex(), FVector(Mj[0], Mj[1], Mj[2]));
 }
 
 void ABoxPlayerController::ToggleHold()
@@ -98,22 +105,52 @@ void ABoxPlayerController::ToggleHold()
 		C->SetMode(C->GetMode() == EBoxControlMode::Hold && C->GetPolicy().IsLoaded() ? EBoxControlMode::Policy : EBoxControlMode::Hold);
 }
 
-void ABoxPlayerController::Reset() { if (UBoxController* C = GetBoxController()) C->RequestReset(); }
+void ABoxPlayerController::Reset()
+{
+	if (UBoxController* C = GetBoxController()) for (int32 i = 0; i < C->NumFighters(); ++i) C->RequestReset(i);
+}
+
+void ABoxPlayerController::Autopilot(int32 Me, int32 Other, float DeltaTime)
+{
+	// The opponent: close to ~1.2 m, then circle while facing (heading-frame commands, inside the skill's ranges).
+	UBoxController* C = GetBoxController();
+	const FBoxFighter* A = C ? C->GetFighter(Me) : nullptr;
+	const FBoxFighter* B = C ? C->GetFighter(Other) : nullptr;
+	if (!A || !B || Me > 1) return;
+	const double Dx = B->X.load() - A->X.load(), Dy = B->Y.load() - A->Y.load();
+	const double Dist = FMath::Sqrt(Dx * Dx + Dy * Dy);
+	const double Bearing = FMath::UnwindRadians(FMath::Atan2(Dy, Dx) - A->Yaw.load());
+	CircleFlipS[Me] -= DeltaTime;
+	if (CircleFlipS[Me] < 0.0) { CircleSign[Me] = -CircleSign[Me]; CircleFlipS[Me] = FMath::FRandRange(3.0, 7.0); }
+	const float Wz = (float)FMath::Clamp(1.5 * Bearing, -1.0, 1.0);
+	const float Vx = Dist > 1.4 ? (float)FMath::Clamp(0.6 * (Dist - 1.2), 0.0, 0.6) * (FMath::Abs(Bearing) < 0.8 ? 1.f : 0.f) : (Dist < 0.9 ? -0.3f : 0.f);
+	const float Vy = Dist <= 1.6 ? (float)(0.2 * CircleSign[Me]) : 0.f;
+	C->SetCommand(Me, Vx, Vy, Wz);
+}
 void ABoxPlayerController::ToggleDisplay() { if (Visual.IsValid()) Visual->SetShowDisplay(!Visual->IsShowingDisplay()); }
 void ABoxPlayerController::ToggleProxy() { if (Visual.IsValid()) Visual->SetShowProxy(!Visual->IsShowingProxy()); }
 
 void ABoxPlayerController::PlayerTick(float DeltaTime)
 {
 	Super::PlayerTick(DeltaTime);
-	if (!Visual.IsValid()) for (TActorIterator<ABoxCreatureVisual> It(GetWorld()); It; ++It) { Visual = *It; break; }
+	if (!Visual.IsValid()) Visual = VisualOf(TEXT("red_"));
+	if (Visuals.Num() < 2) { Visuals.Reset(); for (TActorIterator<ABoxCreatureVisual> It(GetWorld()); It; ++It) Visuals.Add(*It); }
 
-	// commands: camera-independent, robot-frame (heading frame, as the slot rule says)
-	if (UBoxController* C = GetBoxController(); C && !bSelfTest)
+	// commands: camera-independent, robot-frame (heading frame, as the slot rule says); blue is always the autopilot
+	UBoxController* C = GetBoxController();
+	const int32 Red = Visual.IsValid() ? Visual->GetFighterIndex() : INDEX_NONE;
+	const int32 Blue = C ? C->FindFighter(TEXT("blue_")) : INDEX_NONE;
+	if (C && Blue != INDEX_NONE && Red != INDEX_NONE && !bSelfTest) Autopilot(Blue, Red, DeltaTime);
+	const bool bAnyKey = IsInputKeyDown(EKeys::W) || IsInputKeyDown(EKeys::A) || IsInputKeyDown(EKeys::S) || IsInputKeyDown(EKeys::D)
+		|| IsInputKeyDown(EKeys::Q) || IsInputKeyDown(EKeys::E);
+	IdleS = bAnyKey ? 0.0 : IdleS + DeltaTime;
+	if (C && Red != INDEX_NONE && Blue != INDEX_NONE && !bSelfTest && (bDemo || IdleS > 30.0)) Autopilot(Red, Blue, DeltaTime);
+	else if (C && Red != INDEX_NONE && !bSelfTest)
 	{
 		const float Vx = (IsInputKeyDown(EKeys::W) ? BoxContract::CmdVx[1] : 0.f) + (IsInputKeyDown(EKeys::S) ? BoxContract::CmdVx[0] : 0.f);
 		const float Vy = (IsInputKeyDown(EKeys::A) ? BoxContract::CmdVy[1] : 0.f) + (IsInputKeyDown(EKeys::D) ? BoxContract::CmdVy[0] : 0.f);
 		const float Wz = (IsInputKeyDown(EKeys::Q) ? BoxContract::CmdWz[1] : 0.f) + (IsInputKeyDown(EKeys::E) ? BoxContract::CmdWz[0] : 0.f);
-		C->SetCommand(Vx, Vy, Wz);
+		C->SetCommand(Red, Vx, Vy, Wz);
 		if (bShowHome && (Vx != 0.f || Vy != 0.f || Wz != 0.f)) DismissHome();
 	}
 	if (IsInputKeyDown(EKeys::RightMouseButton))
@@ -130,14 +167,18 @@ void ABoxPlayerController::PlayerTick(float DeltaTime)
 void ABoxPlayerController::UpdateCamera(float DeltaTime)
 {
 	if (!Camera.IsValid()) return;
-	if (Visual.IsValid() && Visual->Proxy->GetNumBones() > 0)
+	// broadcast framing: the midpoint of the fighters' pelvises
+	FVector Sum = FVector::ZeroVector;
+	int32 N = 0;
+	for (const TWeakObjectPtr<ABoxCreatureVisual>& V : Visuals)
 	{
-		const int32 Pelvis = Visual->Proxy->GetBoneIndex(TEXT("pelvis"));
-		if (Pelvis != INDEX_NONE)
-		{
-			const FVector P = Visual->Proxy->GetBoneTransform(Pelvis).GetLocation();
-			Focus = FMath::VInterpTo(Focus, FVector(P.X, P.Y, FMath::Max(P.Z, 40.0)), DeltaTime, 3.f);
-		}
+		const int32 Pelvis = V.IsValid() && V->Proxy->GetNumBones() > 0 ? V->Proxy->GetBoneIndex(TEXT("pelvis")) : INDEX_NONE;
+		if (Pelvis != INDEX_NONE) { Sum += V->Proxy->GetBoneTransform(Pelvis).GetLocation(); ++N; }
+	}
+	if (N > 0)
+	{
+		const FVector P = Sum / N;
+		Focus = FMath::VInterpTo(Focus, FVector(P.X, P.Y, FMath::Max(P.Z, 40.0)), DeltaTime, 3.f);
 	}
 	const FRotator R(Pitch, Yaw, 0.f);
 	Camera->SetActorLocationAndRotation(Focus - R.Vector() * Distance, R);
@@ -154,17 +195,24 @@ void ABoxPlayerController::RunSelfTest(float DeltaTime)
 		return;
 	}
 	if (SelfTestStage == 0) { SelfTestT = 0.0; SelfTestStage = 1; }
-	if (SelfTestStage == 1 && SelfTestT > 5.0) { C->SetCommand(0.5f, 0.f, 0.f); SelfTestStage = 2; }
-	if (SelfTestStage == 2 && SelfTestT > 8.0) { C->SetCommand(0.f, 0.f, 0.f); Shove(); SelfTestStage = 3; }
+	if (SelfTestStage == 1 && SelfTestT > 5.0) { for (int32 i = 0; i < C->NumFighters(); ++i) C->SetCommand(i, 0.5f, 0.f, 0.f); SelfTestStage = 2; }
+	if (SelfTestStage == 2 && SelfTestT > 8.0) { for (int32 i = 0; i < C->NumFighters(); ++i) C->SetCommand(i, 0.f, 0.f, 0.f); Shove(); SelfTestStage = 3; }
 	if (SelfTestStage == 3 && SelfTestT > 10.0)
 	{
-		for (const FString& L : ABoxHUD::DiagLines(C, Visual.Get())) UE_LOG(LogPoBox, Display, TEXT("[BoxSelfTest] %s"), *L);
-		const bool bProxy = Visual.IsValid() && Visual->ProxyFrames > 100 && Visual->ProxyErrMm <= 1.0 && Visual->ProxyErrDeg <= 0.5;
-		UE_LOG(LogPoBox, Display, TEXT("[BoxSelfTest] proxy vs MuJoCo over %d frames: max %.4f mm, %.4f deg -> %s (R34: <= 1 mm, <= 0.5 deg)"),
-			Visual.IsValid() ? Visual->ProxyFrames : 0, Visual.IsValid() ? Visual->ProxyErrMm : -1.0, Visual.IsValid() ? Visual->ProxyErrDeg : -1.0,
-			bProxy ? TEXT("PASS") : TEXT("FAIL"));
-		UE_LOG(LogPoBox, Display, TEXT("[BoxSelfTest] done: policy %s, %llu policy steps, %d falls"),
-			C->GetPolicy().IsLoaded() ? TEXT("loaded") : TEXT("NOT loaded"), (unsigned long long)C->GetStats().PolicySteps.load(), C->GetStats().Falls.load());
+		TArray<const ABoxCreatureVisual*> Vs;
+		for (const TWeakObjectPtr<ABoxCreatureVisual>& V : Visuals) if (V.IsValid()) Vs.Add(V.Get());
+		for (const FString& L : ABoxHUD::DiagLines(C, Vs)) UE_LOG(LogPoBox, Display, TEXT("[BoxSelfTest] %s"), *L);
+		for (const TWeakObjectPtr<ABoxCreatureVisual>& V : Visuals)
+		{
+			if (!V.IsValid()) continue;
+			const bool bProxy = V->ProxyFrames > 100 && V->ProxyErrMm <= 1.0 && V->ProxyErrDeg <= 0.5;
+			UE_LOG(LogPoBox, Display, TEXT("[BoxSelfTest] %s proxy vs MuJoCo over %d frames: max %.4f mm, %.4f deg -> %s (R34: <= 1 mm, <= 0.5 deg)"),
+				*V->FighterPrefix, V->ProxyFrames, V->ProxyErrMm, V->ProxyErrDeg, bProxy ? TEXT("PASS") : TEXT("FAIL"));
+		}
+		for (int32 i = 0; i < C->NumFighters(); ++i)
+			UE_LOG(LogPoBox, Display, TEXT("[BoxSelfTest] %s policy %s, %llu policy steps, %d falls"), *C->GetFighter(i)->Prefix,
+				C->GetPolicy().IsLoaded() ? TEXT("loaded") : TEXT("NOT loaded"), (unsigned long long)C->GetFighter(i)->PolicySteps.load(), C->GetFighter(i)->Falls.load());
+		UE_LOG(LogPoBox, Display, TEXT("[BoxSelfTest] done"));
 		SelfTestStage = 4;
 		FPlatformMisc::RequestExit(false);
 	}
@@ -187,7 +235,7 @@ void ABoxHUD::Text(const FString& S, float X, float Y, const FLinearColor& C, fl
 	Canvas->DrawItem(T);
 }
 
-TArray<FString> ABoxHUD::DiagLines(const UBoxController* C, const ABoxCreatureVisual* V)
+TArray<FString> ABoxHUD::DiagLines(const UBoxController* C, const TArray<const ABoxCreatureVisual*>& Vs)
 {
 	TArray<FString> L;
 	L.Add(FString::Printf(TEXT("contract  %s  interface %s  MuJoCo %s"), BoxContract::Creature, BoxContract::InterfaceSha16, BoxContract::MuJoCoVersion));
@@ -198,20 +246,22 @@ TArray<FString> ABoxHUD::DiagLines(const UBoxController* C, const ABoxCreatureVi
 		B.bRobotReady ? TEXT("yes") : TEXT("no"), B.bOwn ? TEXT("own brain") : TEXT("foreign brain")));
 	for (int32 i = 0; i < FMath::Min(B.NotPortableReasons.Num(), 3); ++i) L.Add(FString::Printf(TEXT("  not portable: %s"), *B.NotPortableReasons[i]));
 	for (int32 i = 0; i < FMath::Min(B.Problems.Num(), 3); ++i) L.Add(FString::Printf(TEXT("  refused: %s"), *B.Problems[i]));
-	const FBoxRuntimeStats& S = C->GetStats();
-	const double T = S.SimTime.load();
-	const double Hz = T > 0.0 ? (double)S.PhysicsSteps.load() / T : 0.0;
-	const double PHz = T > 0.0 ? (double)S.PolicySteps.load() / T : 0.0;
+	const double T = C->GetSimTime();
+	const double Hz = T > 0.0 ? (double)C->GetPhysicsSteps() / T : 0.0;
+	const double PHz = T > 0.0 && C->GetFighter(0) ? (double)C->GetFighter(0)->PolicySteps.load() / T : 0.0;
 	const int32 Calls = C->GetPolicy().InferenceCalls.load();
 	const double Us = Calls ? FPlatformTime::ToMilliseconds64(C->GetPolicy().InferenceCycles.load()) * 1000.0 / Calls : 0.0;
 	L.Add(FString::Printf(TEXT("sim       %.0f Hz physics, %.1f Hz policy (contract %.0f / %.0f), latency %d steps, inference %.0f us"),
 		Hz, PHz, 1.0 / BoxContract::Timestep, 1.0 / BoxContract::ControlDt, C->GetLatencySteps(), Us));
-	float Cmd[3];
-	C->GetCommand(Cmd);
-	L.Add(FString::Printf(TEXT("state     %s  t %.1f s  pelvis %.3f m  falls %d  cmd (%.2f, %.2f, %.2f)"),
-		C->GetMode() == EBoxControlMode::Policy ? TEXT("POLICY") : TEXT("PD HOLD"), T, S.PelvisZ.load(), S.Falls.load(), Cmd[0], Cmd[1], Cmd[2]));
+	for (int32 i = 0; i < C->NumFighters(); ++i)
+	{
+		const FBoxFighter& F = *C->GetFighter(i);
+		L.Add(FString::Printf(TEXT("%-9s %s  t %.1f s  pelvis %.3f m  falls %d  cmd (%.2f, %.2f, %.2f)%s"), *F.Prefix,
+			C->GetMode() == EBoxControlMode::Policy ? TEXT("POLICY") : TEXT("PD HOLD"), T, F.PelvisZ.load(), F.Falls.load(),
+			F.CmdVx.load(), F.CmdVy.load(), F.CmdWz.load(), F.bFallen.load() ? TEXT("  DOWN") : TEXT("")));
+	}
 	L.Add(FString::Printf(TEXT("bind      %s"), *C->GetBindReport().Left(150)));
-	if (V)
+	for (const ABoxCreatureVisual* V : Vs)
 		L.Add(FString::Printf(TEXT("render    %s | display %s%s"), *V->GetSetupReport().Left(90), V->IsShowingDisplay() ? TEXT("on") : TEXT("off"),
 			V->IsShowingDisplay() ? (V->IsDisplayRetargeting() ? TEXT(" (retargeting)") : TEXT(" (NOT retargeting)")) : TEXT("")));
 	return L;
@@ -225,7 +275,7 @@ void ABoxHUD::DrawCorners()
 	Text(TEXT("Unreal"), 30, 74, FLinearColor(0.85f, 0.2f, 0.2f), 1.1f);
 	Text(TEXT("⚙"), W - 62, 20, FLinearColor::White, 2.0f);	// settings gear (upper right)
 	Text(TEXT(POBOX_BUILD_VERSION), W - 92, H - 44, FLinearColor(0.75f, 0.75f, 0.8f), 1.1f);	// version (lower right)
-	Text(TEXT("Unitree R1 on MuJoCo, driven by a UNITE brain"), W * 0.5f - 230, H * 0.45f, FLinearColor::White, 1.2f);
+	Text(TEXT("Two Unitree R1s on MuJoCo, one shared UNITE brain"), W * 0.5f - 230, H * 0.45f, FLinearColor::White, 1.2f);
 	Text(TEXT("Click or press Enter to step into the ring"), W * 0.5f - 200, H * 0.45f + 40, FLinearColor(0.7f, 0.7f, 0.75f), 1.f);
 	const ABoxPlayerController* PC = Cast<ABoxPlayerController>(GetOwningPlayerController());
 	if (PC && PC->bShowSettings)
@@ -241,7 +291,9 @@ void ABoxHUD::DrawCorners()
 void ABoxHUD::DrawDiag()
 {
 	const ABoxPlayerController* PC = Cast<ABoxPlayerController>(GetOwningPlayerController());
-	const TArray<FString> L = DiagLines(PC ? PC->GetBoxController() : nullptr, PC ? PC->GetVisual() : nullptr);
+	TArray<const ABoxCreatureVisual*> Vs;
+	for (TActorIterator<ABoxCreatureVisual> It(GetWorld()); It; ++It) Vs.Add(*It);
+	const TArray<FString> L = DiagLines(PC ? PC->GetBoxController() : nullptr, Vs);
 	const float W = FMath::Min(Canvas->ClipX - 40.f, 1180.f);
 	Panel(20, 20, W, 44 + 24.f * L.Num(), FLinearColor(0.02f, 0.02f, 0.04f, 0.85f));
 	Text(TEXT("/diag  System status"), 34, 28, FLinearColor(0.95f, 0.8f, 0.3f), 1.05f);
@@ -254,7 +306,7 @@ void ABoxHUD::DrawDiag()
 
 void ABoxHUD::DrawControls()
 {
-	Text(TEXT("WASD move  Q/E turn  click shove  R reset  H hold  M mannequin  Tab diag"), 24, Canvas->ClipY - 36, FLinearColor(0.85f, 0.85f, 0.9f, 0.85f), 0.8f);
+	Text(TEXT("Red: WASD move  Q/E turn  click shove   R reset  H hold  B demo  M mannequin  Tab diag"), 24, Canvas->ClipY - 36, FLinearColor(0.85f, 0.85f, 0.9f, 0.85f), 0.8f);
 }
 
 void ABoxHUD::DrawHUD()

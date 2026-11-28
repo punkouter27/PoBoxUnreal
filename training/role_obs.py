@@ -67,7 +67,11 @@ class RoleObs:
         """q_role / dq_role: raw joint position / velocity per role (masked entries ignored)."""
         out = self.const.copy()
         m = self.mask
-        self._put(out, "joint_pos_rel", (np.asarray(q_role, dtype=np.float64) - self.i.default) * m * self.s["joint_pos_rel"][2])
+        self._put(
+            out,
+            "joint_pos_rel",
+            (np.asarray(q_role, dtype=np.float64) - self.i.default) * m * self.s["joint_pos_rel"][2],
+        )
         self._put(out, "joint_vel", np.asarray(dq_role, dtype=np.float64) * m * self.s["joint_vel"][2])
         self._put(out, "prev_action", np.asarray(prev_action, dtype=np.float64) * m * self.s["prev_action"][2])
         self._put(out, "base_ang_vel", np.asarray(pelvis_angvel, dtype=np.float64) * self.s["base_ang_vel"][2])
@@ -76,7 +80,9 @@ class RoleObs:
         self._put(out, "gait_phase", self.gait(command, gait_phase) * self.s["gait_phase"][2])
         return out
 
-    def build_named(self, joint_pos: dict, joint_vel: dict, pelvis_quat, pelvis_angvel, prev_action, command, gait_phase):
+    def build_named(
+        self, joint_pos: dict, joint_vel: dict, pelvis_quat, pelvis_angvel, prev_action, command, gait_phase
+    ):
         """The same, from {joint_name: value} maps (the golden's form)."""
         q = np.array([float(joint_pos.get(j, 0.0)) if j else 0.0 for j in self.i.joint])
         dq = np.array([float(joint_vel.get(j, 0.0)) if j else 0.0 for j in self.i.joint])

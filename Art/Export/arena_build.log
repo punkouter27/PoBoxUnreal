@@ -1,2 +1,57 @@
 C:\Users\punko\Downloads\_CODEMATT\PoBoxUnreal\Scripts\blender\build_arena.py:51: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
   m.use_nodes = True
+C:\Users\punko\Downloads\_CODEMATT\PoBoxUnreal\Scripts\blender\build_arena.py:387: DeprecationWarning: 'World.use_nodes' is expected to be removed in Blender 6.0
+  world.use_nodes = True
+32:06.219  render           | Saved: 'C:\Users\punko\Downloads\_CODEMATT\PoBoxUnreal\Art\Export\arena_preview.png'
+[arena] SM_Ring_Platform: 200 triangles, materials ['M_Canvas', 'M_Skirt', 'M_Pad_White']
+
+FBX export starting... 'C:\\Users\\punko\\Downloads\\_CODEMATT\\PoBoxUnreal\\Art\\Export\\arena\\SM_Ring_Platform.fbx'
+export finished in 0.0480 sec.
+Warning: Mesh 'SM_Ring_Platform' has polygons with more than 4 vertices, cannot compute/export tangent space for it
+[arena] SM_Ring_Posts: 2704 triangles, materials ['M_Steel_Black', 'M_Pad_Red', 'M_Pad_Blue', 'M_Pad_White']
+
+FBX export starting... 'C:\\Users\\punko\\Downloads\\_CODEMATT\\PoBoxUnreal\\Art\\Export\\arena\\SM_Ring_Posts.fbx'
+export finished in 0.0086 sec.
+Warning: Mesh 'SM_Ring_Posts' has polygons with more than 4 vertices, cannot compute/export tangent space for it
+[arena] SM_Ring_Ropes: 336 triangles, materials ['M_Rope_Red', 'M_Rope_White', 'M_Rope_Blue', 'M_Pad_White']
+
+FBX export starting... 'C:\\Users\\punko\\Downloads\\_CODEMATT\\PoBoxUnreal\\Art\\Export\\arena\\SM_Ring_Ropes.fbx'
+export finished in 0.0165 sec.
+[arena] SM_Ring_Steps: 96 triangles, materials ['M_Steel_Black']
+
+FBX export starting... 'C:\\Users\\punko\\Downloads\\_CODEMATT\\PoBoxUnreal\\Art\\Export\\arena\\SM_Ring_Steps.fbx'
+export finished in 0.0040 sec.
+[arena] SM_Venue_Floor: 12 triangles, materials ['M_Venue_Floor']
+
+FBX export starting... 'C:\\Users\\punko\\Downloads\\_CODEMATT\\PoBoxUnreal\\Art\\Export\\arena\\SM_Venue_Floor.fbx'
+export finished in 0.0030 sec.
+[arena] SM_Ringside: 4260 triangles, materials ['M_Table_Cloth', 'M_Steel_Black', 'M_Seat']
+
+FBX export starting... 'C:\\Users\\punko\\Downloads\\_CODEMATT\\PoBoxUnreal\\Art\\Export\\arena\\SM_Ringside.fbx'
+export finished in 0.0067 sec.
+Warning: Mesh 'SM_Ringside' has polygons with more than 4 vertices, cannot compute/export tangent space for it
+[arena] SM_Crowd_Stands: 46368 triangles, materials ['M_Stand_Concrete', 'M_Seat']
+
+FBX export starting... 'C:\\Users\\punko\\Downloads\\_CODEMATT\\PoBoxUnreal\\Art\\Export\\arena\\SM_Crowd_Stands.fbx'
+export finished in 0.0568 sec.
+[arena] SM_Crowd: 176064 triangles, materials ['M_Crowd']
+
+FBX export starting... 'C:\\Users\\punko\\Downloads\\_CODEMATT\\PoBoxUnreal\\Art\\Export\\arena\\SM_Crowd.fbx'
+export finished in 0.1769 sec.
+Warning: Mesh 'SM_Crowd' has polygons with more than 4 vertices, cannot compute/export tangent space for it
+[arena] SM_Lighting_Truss: 2144 triangles, materials ['M_Truss_Alu', 'M_Steel_Black', 'M_Lamp_Lens']
+
+FBX export starting... 'C:\\Users\\punko\\Downloads\\_CODEMATT\\PoBoxUnreal\\Art\\Export\\arena\\SM_Lighting_Truss.fbx'
+export finished in 0.0140 sec.
+Warning: Mesh 'SM_Lighting_Truss' has polygons with more than 4 vertices, cannot compute/export tangent space for it
+[arena] SM_Scoreboard: 88 triangles, materials ['M_Steel_Black', 'M_Screen']
+
+FBX export starting... 'C:\\Users\\punko\\Downloads\\_CODEMATT\\PoBoxUnreal\\Art\\Export\\arena\\SM_Scoreboard.fbx'
+export finished in 0.0050 sec.
+Warning: Mesh 'SM_Scoreboard' has polygons with more than 4 vertices, cannot compute/export tangent space for it
+[arena] total 232272 triangles, 10 FBX files in C:\Users\punko\Downloads\_CODEMATT\PoBoxUnreal\Art\Export\arena
+Info: Saved as "arena.blend"
+[arena] preview rendered with BLENDER_EEVEE: C:\Users\punko\Downloads\_CODEMATT\PoBoxUnreal\Art\Export\arena_preview.png
+Blender 5.3.0 (hash 02f0899d78e3 built 2026-11-10 01:33:43)
+
+Blender quit
