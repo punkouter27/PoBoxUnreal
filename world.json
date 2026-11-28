@@ -1,0 +1,32 @@
+{
+  "_comment": "The PoBoxUnreal world: a boxing ring, a piece of real Earth inside envelope v2 world_limits (R37). The contact block is the one training/assets/ring.xml actually compiles to (R18); tests/test_world.py checks the two agree.",
+  "name": "pobox_ring",
+  "creatures": ["unitree_r1_a5"],
+  "scene": "training/assets/ring.xml",
+  "floor_friction": 0.8,
+  "terrain_rough_max_m": 0.0,
+  "terrain_slope_max_deg": 0.0,
+  "action_latency_ms": 10.0,
+  "condim": 3,
+  "gravity": [0.0, 0.0, -9.81],
+  "control_dt": 0.02,
+  "contact": {
+    "floor": {
+      "friction": [0.8, 0.005, 0.0001],
+      "solref": [0.02, 1.0],
+      "solimp": [0.9, 0.95, 0.001, 0.5, 2.0],
+      "priority": 2,
+      "condim": 3
+    },
+    "ropes_and_posts": {
+      "friction": [0.6, 0.005, 0.0001],
+      "solref": [0.02, 1.0],
+      "solimp": [0.9, 0.95, 0.001, 0.5, 2.0],
+      "priority": 2,
+      "condim": 3
+    },
+    "creature_collision_class": {"priority": 1, "condim": 6, "note": "loses to the host's priority 2 on every creature-world contact"},
+    "cone": "pyramidal"
+  },
+  "ring": {"half_size_m": 3.05, "rope_heights_m": [0.40, 0.80, 1.30], "source": "PoBox MjRing.ringHalf"}
+}

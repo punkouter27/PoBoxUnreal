@@ -1,0 +1,50 @@
+<mujoco model="pobox_ring">
+  <!-- The PoBoxUnreal ring: the Unitree R1 A5 (UNITE creature, mounted with the R3 snippet) on a boxing canvas.
+       Ring size from PoBox (MjRing.ringHalf = 3.05 m, a 6.1 m square inside the ropes). Ropes at 0.40/0.80/1.30 m.
+       Contacts (R18, world.json): every host geom has priority 2 and condim 3, which beats the creature's
+       priority 1 / condim 6 collision class, so every creature-world contact is condim 3 with the host's
+       friction/solref/solimp (PRD §5). The option block is the contract's physics.option (checked by tests). -->
+  <compiler angle="radian" autolimits="true"/>
+  <include file="../../../PoPunkouterSoftware/docs/unite/creatures/unitree_r1_a5/creature.xml"/>
+  <option timestep="0.005" integrator="implicitfast" cone="pyramidal" solver="Newton" jacobian="auto"
+          iterations="10" ls_iterations="20" impratio="1" tolerance="1e-8" gravity="0 0 -9.81"/>
+  <default>
+    <default class="ring">
+      <geom priority="2" condim="3" contype="1" conaffinity="1" solref="0.02 1" solimp="0.9 0.95 0.001 0.5 2" group="0"/>
+      <default class="rope">
+        <geom type="capsule" size="0.02" friction="0.6 0.005 0.0001" rgba="0.75 0.08 0.08 1"/>
+      </default>
+      <default class="post">
+        <geom type="cylinder" size="0.08 0.75" friction="0.6 0.005 0.0001" rgba="0.12 0.12 0.14 1"/>
+      </default>
+    </default>
+  </default>
+  <keyframe>
+    <!-- UNITE's own stand keyframe (creatures/unitree_r1_a5/scene.xml): pelvis 0.7332 m, joints at contract defaults -->
+    <key name="home" qpos="0 0 0.7332 1 0 0 0 -0.1 0 0 0.3 -0.2 0 -0.1 0 0 0.3 -0.2 0 0 0 0.35 0.18 0 0.87 0 0.35 -0.18 0 0.87 0 0 0"/>
+  </keyframe>
+  <sensor>
+    <framequat name="imu_quat" objtype="site" objname="imu"/>
+  </sensor>
+  <worldbody>
+    <geom name="floor" class="ring" type="plane" size="0 0 0.05" friction="0.8 0.005 0.0001" rgba="0.82 0.82 0.85 1"/>
+    <!-- corner posts, just outside the rope square -->
+    <geom name="post_ne" class="post" pos=" 3.13  3.13 0.75"/>
+    <geom name="post_nw" class="post" pos="-3.13  3.13 0.75"/>
+    <geom name="post_sw" class="post" pos="-3.13 -3.13 0.75"/>
+    <geom name="post_se" class="post" pos=" 3.13 -3.13 0.75"/>
+    <!-- ropes: 4 sides x 3 heights -->
+    <geom name="rope_n_1" class="rope" fromto="-3.05  3.05 0.40  3.05  3.05 0.40"/>
+    <geom name="rope_n_2" class="rope" fromto="-3.05  3.05 0.80  3.05  3.05 0.80"/>
+    <geom name="rope_n_3" class="rope" fromto="-3.05  3.05 1.30  3.05  3.05 1.30"/>
+    <geom name="rope_s_1" class="rope" fromto="-3.05 -3.05 0.40  3.05 -3.05 0.40"/>
+    <geom name="rope_s_2" class="rope" fromto="-3.05 -3.05 0.80  3.05 -3.05 0.80"/>
+    <geom name="rope_s_3" class="rope" fromto="-3.05 -3.05 1.30  3.05 -3.05 1.30"/>
+    <geom name="rope_e_1" class="rope" fromto=" 3.05 -3.05 0.40  3.05  3.05 0.40"/>
+    <geom name="rope_e_2" class="rope" fromto=" 3.05 -3.05 0.80  3.05  3.05 0.80"/>
+    <geom name="rope_e_3" class="rope" fromto=" 3.05 -3.05 1.30  3.05  3.05 1.30"/>
+    <geom name="rope_w_1" class="rope" fromto="-3.05 -3.05 0.40 -3.05  3.05 0.40"/>
+    <geom name="rope_w_2" class="rope" fromto="-3.05 -3.05 0.80 -3.05  3.05 0.80"/>
+    <geom name="rope_w_3" class="rope" fromto="-3.05 -3.05 1.30 -3.05  3.05 1.30"/>
+  </worldbody>
+</mujoco>

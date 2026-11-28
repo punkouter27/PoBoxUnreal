@@ -1,0 +1,28 @@
+# Unreal
+Binaries/
+Intermediate/
+Saved/
+DerivedDataCache/
+Build/
+.vs/
+*.sln
+*.slnx
+Plugins/*/Binaries/
+Plugins/*/Intermediate/
+Logs/
+
+# URLab is vendored by Scripts/setup_urlab.ps1 (upstream efbc5e2 + Plugins/urlab_pobox.patch), not tracked:
+# it is its own git repo, ~2.8 GB with build output.
+Plugins/UnrealRoboticsLab/
+
+# Python / training
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.ruff_cache/
+training/runs/
+MUJOCO_LOG.TXT
+
+# Blender backups
+*.blend1

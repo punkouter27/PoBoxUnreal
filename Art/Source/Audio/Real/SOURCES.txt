@@ -1,0 +1,32 @@
+Recordings imported by PoDecath/Audio/Import Sound Pack from a temporary download folder
+Licences and sources: see LICENSES.md beside this file.
+Since 2026-11-25 the files on disk carry the repo's A_ prefix (crowdBed.wav is A_crowdBed.wav, and so on).
+
+crowdBed.wav  <-  Stadium Crowd Ambience Loop.wav
+footfalls_1.wav  <-  Footstep Run Asphalt 01.wav
+footfalls_2.wav  <-  Footstep Run Asphalt 02.wav
+footfalls_3.wav  <-  Footstep Run Asphalt 04.wav
+footfalls_4.wav  <-  Footstep Run Asphalt 03.wav
+crowdSwell.wav  <-  Stadium Crowd Cheer Swell.wav
+crowdGroan.wav  <-  Stadium Crowd Groan Aww.wav
+windBed.wav  <-  Wind Steady Ambience Loop.wav
+pistol.wav  <-  Starter Pistol Single Shot.wav
+breath.wav  <-  Breath Calm Loop.wav
+footfallsSand_1.wav  <-  Footstep Sand 01.wav
+footfallsSand_2.wav  <-  Footstep Sand 02.wav
+footfallsSand_3.wav  <-  Footstep Sand 03.wav
+footfallsRubber_1.wav  <-  Footstep Rubber Track 01.wav
+footfallsRubber_2.wav  <-  Footstep Rubber Track 02.wav
+footfallsRubber_3.wav  <-  Footstep Rubber Track 03.wav
+crowdApplause.wav  <-  Crowd Applause Settled.wav
+crowdChant.wav  <-  Crowd Rhythmic Clap Chant Loop.wav
+countBeep.wav  <-  Countdown Beep.wav
+lapBell.wav  <-  Lap Bell Hand Bell.wav
+hurdleClatter.wav  <-  Hurdle Metal Frame Clatter Fall.wav
+hurdleClip.wav  <-  Hurdle Bar Knock Hit.wav
+sandThud.wav  <-  Sand Pit Body Landing Thud.wav
+whoosh.wav  <-  Camera Whoosh Swish.wav
+sting.wav  <-  Broadcast Sting Musical Accent.wav
+musicCalm.wav  <-  music\calm.wav
+musicDrive.wav  <-  music\drive.wav
+musicPeak.wav  <-  music\peak.wav

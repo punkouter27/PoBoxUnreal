@@ -1,0 +1,21 @@
+{
+	"FileVersion": 3,
+	"EngineAssociation": "5.8",
+	"Category": "",
+	"Description": "PoBox in Unreal: a physics boxing simulator on UNITE creatures (MuJoCo via URLab, ONNX brains via NNE)",
+	"Modules": [
+		{
+			"Name": "PoBoxUnreal",
+			"Type": "Runtime",
+			"LoadingPhase": "Default"
+		}
+	],
+	"Plugins": [
+		{ "Name": "PythonScriptPlugin", "Enabled": true },
+		{ "Name": "EditorScriptingUtilities", "Enabled": true },
+		{ "Name": "UnrealRoboticsLab", "Enabled": true },
+		{ "Name": "NNERuntimeORT", "Enabled": true },
+		{ "Name": "NNERuntimeBasicCpu", "Enabled": true },
+		{ "Name": "IKRig", "Enabled": true }
+	]
+}
