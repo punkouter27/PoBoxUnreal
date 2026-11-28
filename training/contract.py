@@ -36,12 +36,22 @@ CREATURE = "unitree_r1_a5"
 
 # App-side choices that are *not* contract numbers (the contract leaves them to the policy, R8 slot rules).
 # They travel in every card and sidecar so a consumer can read them back.
-APP = {
-    "skill": "footwork",
-    "gait_period_s": 0.8,
-    # vx, vy (m/s), wz (rad/s): PRD §4
-    "command_ranges": {"vx": [-0.5, 1.0], "vy": [-0.3, 0.3], "wz": [-1.0, 1.0]},
+# The skill being trained is chosen with POBOX_SKILL (default footwork). "stand" is the first, simplest skill: zero
+# velocity commands; the full real-Earth envelope (pushes, slopes, roughness, weak motors, latency, noise) applies.
+SKILLS = {
+    "footwork": {
+        "skill": "footwork",
+        "gait_period_s": 0.8,
+        # vx, vy (m/s), wz (rad/s): PRD §4
+        "command_ranges": {"vx": [-0.5, 1.0], "vy": [-0.3, 0.3], "wz": [-1.0, 1.0]},
+    },
+    "stand": {
+        "skill": "stand",
+        "gait_period_s": 0.8,
+        "command_ranges": {"vx": [0.0, 0.0], "vy": [0.0, 0.0], "wz": [0.0, 0.0]},
+    },
 }
+APP = SKILLS[os.environ.get("POBOX_SKILL", "footwork")]
 
 
 class ContractError(RuntimeError):

@@ -1,18 +1,17 @@
 #pragma once
 
-// The first-attempt game shell: two R1s in the ring (red_, blue_) on one shared footwork brain, filmed by a broadcast
-// camera. The player steers red; blue's autopilot closes in and circles (B: both on autopilot, a demo).
-//   W/S, A/D   forward / lateral velocity command (inside the skill's command ranges)
-//   Q/E        yaw rate command
-//   B          autopilot for red too (demo; also after 30 s without input)
-//   Left click shove red away from the camera (a velocity change <= 0.8 m/s, the envelope's push)
-//   R          reset to the home pose      H   PD hold / policy
-//   M          show the Mannequin display mesh (IK Retargeter)    P   show the sim proxy
-//   Tab / F1   /diag                        RMB drag + wheel: orbit / zoom
-// Home corners (fleet rule): title upper-left, settings gear upper-right (no sign-in: no email), version YYMMDD
-// lower-right. They show on the home overlay at start; Enter or any command dismisses it.
+// The game shell: two R1s in the ring (red_, blue_) on one shared footwork brain, a PoBox bout around them (BoxBout),
+// a broadcast camera director, the venue's sounds, the HUD and /diag.
+//   W/S, A/D, Q/E  red's forward / lateral / turn commands (inside the skill's command ranges)
+//   Left click     shove red (a velocity change <= 0.8 m/s, the envelope's push)
+//   B              red on autopilot too (demo; also after 30 s without input)    R reset    H PD hold / brain
+//   C              camera: auto broadcast cuts <-> manual (RMB drag orbits, wheel zooms; auto resumes after 15 s idle)
+//   M / P          Mannequin display mesh / sim proxy          Tab or F1  /diag
+// Home overlay (fleet rule): title upper-left, settings gear upper-right (no sign-in: no email), version YYMMDD
+// lower-right, and the ladder + cup in the middle. Enter, a click or a command dismisses it.
 
 #include "CoreMinimal.h"
+#include "BoxBout.h"
 #include "GameFramework/GameModeBase.h"
 #include "GameFramework/HUD.h"
 #include "GameFramework/PlayerController.h"
@@ -20,6 +19,8 @@
 
 class ABoxCreatureVisual;
 class UBoxController;
+class USoundBase;
+class UAudioComponent;
 
 UCLASS()
 class POBOXUNREAL_API ABoxGameMode : public AGameModeBase
@@ -28,6 +29,8 @@ class POBOXUNREAL_API ABoxGameMode : public AGameModeBase
 public:
 	ABoxGameMode();
 };
+
+enum class EBoxShot : uint8 { Wide, Ringside, TwoShot };
 
 UCLASS()
 class POBOXUNREAL_API ABoxPlayerController : public APlayerController
@@ -43,6 +46,20 @@ public:
 	bool bShowSettings = false;
 	ABoxCreatureVisual* GetVisual() const { return Visual.Get(); }
 	UBoxController* GetBoxController() const;
+	const FBoxBout& GetBout() const { return Bout; }
+	bool IsBoutRunning() const { return bBoutRunning; }
+	bool IsCameraAuto() const { return bCamAuto; }
+	EBoxShot GetShot() const { return Shot; }
+	int32 GetSoundsPlayed() const { return SoundsPlayed; }
+
+	// frame-time profile (game thread), over the session after a warm-up
+	double FrameMsAvg() const { return FrameN ? FrameSum / FrameN : 0.0; }
+	double FrameMsP95() const;
+	double FrameMsMax() const { return FrameMax; }
+	/** Engine thread times (stat unit's game / draw / GPU), averaged over the same frames. */
+	double GameMsAvg() const { return FrameN ? GameSum / FrameN : 0.0; }
+	double RenderMsAvg() const { return FrameN ? RenderSum / FrameN : 0.0; }
+	double GpuMsAvg() const { return FrameN ? GpuSum / FrameN : 0.0; }
 
 protected:
 	virtual void BeginPlay() override;
@@ -56,28 +73,66 @@ private:
 	void ToggleDisplay();
 	void ToggleProxy();
 	void ToggleDemo() { bDemo = !bDemo; }
+	void ToggleCamera() { bCamAuto = !bCamAuto; ManualIdleS = 0.0; NextCutS = 0.0; }
 	void Autopilot(int32 Me, int32 Other, float DeltaTime);
 	ABoxCreatureVisual* VisualOf(const TCHAR* Prefix) const;
 	void DismissHome() { bShowHome = false; bShowSettings = false; }
-	void ZoomIn() { Distance = FMath::Clamp(Distance - 40.f, 150.f, 1400.f); }
-	void ZoomOut() { Distance = FMath::Clamp(Distance + 40.f, 150.f, 1400.f); }
+	void ZoomIn() { Distance = FMath::Clamp(Distance - 40.f, 150.f, 1400.f); bCamAuto = false; ManualIdleS = 0.0; }
+	void ZoomOut() { Distance = FMath::Clamp(Distance + 40.f, 150.f, 1400.f); bCamAuto = false; ManualIdleS = 0.0; }
 	void UpdateCamera(float DeltaTime);
+	void TickBout(float DeltaTime);
+	void TickSounds();
+	void Play(USoundBase* S, const FVector& At, float Volume);
 	void RunSelfTest(float DeltaTime);
+	FVector FighterUE(int32 i) const;
 
-	TWeakObjectPtr<ABoxCreatureVisual> Visual;		// red (the player's fighter)
+	TWeakObjectPtr<ABoxCreatureVisual> Visual;	// red (the player's fighter)
 	TArray<TWeakObjectPtr<ABoxCreatureVisual>> Visuals;
 	bool bDemo = false;
 	double IdleS = 0.0;
 	double CircleSign[2] = { 1.0, -1.0 };
 	double CircleFlipS[2] = { 4.0, 6.0 };
+
+	// broadcast camera
 	TWeakObjectPtr<class ACameraActor> Camera;
-	float Yaw = -140.f, Pitch = -12.f, Distance = 520.f;
+	bool bCamAuto = true;
+	EBoxShot Shot = EBoxShot::Wide;
+	double NextCutS = 0.0, ManualIdleS = 0.0;
+	float ShotYaw = -115.f;
+	float Yaw = -115.f, Pitch = -24.f, Distance = 640.f;
 	FVector Focus = FVector(0, 0, 90);
 
-	// -BoxSelfTest: drive a scripted session, measure, log one result line, quit
+	// the bout, ladder and cup
+	FBoxBout Bout;
+	bool bBoutRunning = false;
+	FString CupA, CupB;
+
+	// sounds (CC0, /Game/Project/Audio) and the contact counters already played
+	UPROPERTY() TObjectPtr<USoundBase> SndBell;
+	UPROPERTY() TObjectPtr<USoundBase> SndBed;
+	UPROPERTY() TObjectPtr<USoundBase> SndSwell;
+	UPROPERTY() TObjectPtr<USoundBase> SndApplause;
+	UPROPERTY() TObjectPtr<USoundBase> SndCount;
+	UPROPERTY() TArray<TObjectPtr<USoundBase>> SndPunch;
+	UPROPERTY() TArray<TObjectPtr<USoundBase>> SndThud;
+	UPROPERTY() TArray<TObjectPtr<USoundBase>> SndStep;
+	UPROPERTY() TObjectPtr<UAudioComponent> Bed;
+	int32 SeenSteps[2] = { 0, 0 }, SeenImpacts[2] = { 0, 0 }, SeenThuds[2] = { 0, 0 };
+	int32 SoundsPlayed = 0;
+
+	// frame times
+	double FrameSum = 0.0, FrameMax = 0.0, GameSum = 0.0, RenderSum = 0.0, GpuSum = 0.0;
+	double SkipUntilS = 0.0;	// a HighResShot capture stalls the game for a while: those frames are not gameplay
+	int64 FrameN = 0;
+	double SessionS = 0.0;
+	float FrameRing[600] = {};
+	int32 FrameRingN = 0;
+
+	// -BoxSelfTest
 	bool bSelfTest = false;
 	double SelfTestT = 0.0;
 	int32 SelfTestStage = 0;
+	int32 ShotIndex = 0;
 };
 
 UCLASS()
@@ -88,12 +143,14 @@ public:
 	virtual void DrawHUD() override;
 
 	/** The /diag lines (also logged by the self-test). */
-	static TArray<FString> DiagLines(const UBoxController* C, const TArray<const ABoxCreatureVisual*>& V);
+	static TArray<FString> DiagLines(const UBoxController* C, const TArray<const ABoxCreatureVisual*>& V, const ABoxPlayerController* PC);
 
 private:
 	void DrawCorners();
 	void DrawDiag();
 	void DrawControls();
+	void DrawBout();
 	void Panel(float X, float Y, float W, float H, const FLinearColor& C);
 	void Text(const FString& S, float X, float Y, const FLinearColor& C, float Scale = 1.f);
+	void TextC(const FString& S, float Cx, float Y, const FLinearColor& C, float Scale = 1.f);
 };

@@ -14,7 +14,9 @@ import mujoco
 import numpy as np
 
 ROOT = Path(__file__).resolve().parents[2]
-SCENE = (ROOT / "training" / "assets" / "ring.xml").resolve()  # absolute: MuJoCo 4.0.0 mis-resolves included meshes otherwise
+SCENE = (
+    ROOT / "training" / "assets" / "ring.xml"
+).resolve()  # absolute: MuJoCo 4.0.0 mis-resolves included meshes otherwise
 CREATURE_DIR = (ROOT.parent / "PoPunkouterSoftware" / "docs" / "unite" / "creatures" / "unitree_r1_a5").resolve()
 OUT = ROOT / "Art" / "Export" / "r1_proxy_rig.json"
 

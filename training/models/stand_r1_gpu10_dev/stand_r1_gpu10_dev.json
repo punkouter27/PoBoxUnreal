@@ -1,0 +1,67 @@
+{
+  "policy_name": "stand_r1_gpu10_dev",
+  "creature": "unitree_r1_a5",
+  "n_obs": 131,
+  "n_action": 28,
+  "opset": 17,
+  "input": "obs[1, 131]",
+  "output": "action[1, 28]",
+  "interface_sha256": "94377ebae772ff6ce29d36bfbd90a71c86ffaba5cbc88a2639ac0bf3332650e9",
+  "interface_sha256_16": "94377ebae772ff6c",
+  "morphology_sha256": "b49bb36630232e25eebfd43e76bfb3f81b9d738fbd7f0bc7e48e4eb105a13ca3",
+  "physics_sha256": "7072afd507e5c21da2ac81a72a2bf7fba5bd8f3b9130ae23f14c0c9b58df9c4a",
+  "policy_sha256": "1a566fbe96c96774ef9e5f488a863bf28ff02acdffec9f241bdd9829c0898fa2",
+  "mujoco": "4.0.0",
+  "contract_path": "PoPunkouterSoftware/docs/unite/creatures/unitree_r1_a5/contract.json",
+  "status": "conforming",
+  "training_card": "stand_r1_gpu10_dev.training.json",
+  "training_card_sha256": "a9b8c9fa88d1a0c0fcf3d1a70f4de22c45ef1f75255d3e36613725194f336c2f",
+  "envelope_version": 2,
+  "envelope_sha256_16": "613d2fecdf1ddd59",
+  "tier": "dev",
+  "skill": "stand",
+  "portable": false,
+  "not_portable_reasons": [
+    "tier dev is never portable; retrain at release (>= 10,000,000 steps)",
+    "eval nominal: falls_per_min 22.506 > 1.0",
+    "eval friction_lo: falls_per_min 20.79 > 1.0",
+    "eval friction_hi: falls_per_min 24.116 > 1.0",
+    "eval payload_hi: falls_per_min 25.316 > 1.0",
+    "eval payload_hi: peak_torque_frac 1.0 > 0.9 of the actuator limit",
+    "eval motor_weak: falls_per_min 22.506 > 1.0",
+    "eval latency_max: falls_per_min 25.795 > 1.0",
+    "eval push: falls_per_min 23.734 > 1.0",
+    "eval slope: falls_per_min 47.356 > 1.0",
+    "eval rough: falls_per_min 34.091 > 1.0",
+    "eval sensor_noise: falls_per_min 28.423 > 1.0"
+  ],
+  "robot_ready": false,
+  "not_robot_ready_reasons": [
+    "tier 'dev' is not 'robot'; a physical robot needs tier robot (R43)",
+    "not portable, so not robot-ready"
+  ],
+  "ort_vs_torch_max_abs_diff": 7.152557373046875e-07,
+  "app": "PoBoxUnreal",
+  "training_provenance": {
+    "run": "stand_r1_gpu10",
+    "env_steps": 14942208,
+    "wall_s": 600.9,
+    "hardware": "WIN-C2ANEVBHN6Q NVIDIA GeForce RTX 5070 Ti Laptop GPU (MuJoCo Warp 4.0.0 on MuJoCo 4.0.0, torch 2.14.1+cu130)",
+    "trainer": "training/ppo.py"
+  },
+  "command_ranges": {
+    "vx": [
+      0.0,
+      0.0
+    ],
+    "vy": [
+      0.0,
+      0.0
+    ],
+    "wz": [
+      0.0,
+      0.0
+    ]
+  },
+  "gait_period_s": 0.8
+}

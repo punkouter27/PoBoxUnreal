@@ -11,6 +11,7 @@
 #include "Animation/AnimInstance.h"
 #include "Animation/AnimInstanceProxy.h"
 #include "Retargeter/IKRetargetProcessor.h"
+#include <atomic>
 #include "BoxProxyAnim.generated.h"
 
 class UIKRetargeter;
@@ -52,6 +53,15 @@ struct FBoxDisplayAnimProxy : public FAnimInstanceProxy
 	const USkeletalMesh* SourceMesh = nullptr;
 	const USkeletalMesh* TargetMesh = nullptr;
 	bool bReady = false;
+
+	// cosmetic foot IK (UNREAL-HUMANOID.md §6): display mesh only, capped at 2 cm, measured every frame
+	static constexpr float FootIkCapCm = 2.f;
+	int32 FootRef[2] = { INDEX_NONE, INDEX_NONE };	// foot_l, foot_r (ref skeleton)
+	int32 BallRef[2] = { INDEX_NONE, INDEX_NONE };	// ball_l, ball_r
+	float FootRestZ[2] = { 0.f, 0.f };				// ankle height above the floor in the reference pose (cm)
+	double ComponentZ = 0.0;						// the display component's world z: the canvas is world z = 0
+	std::atomic<float> LastCorrectionCm{ 0.f }, MaxCorrectionCm{ 0.f };
+	std::atomic<int32> FramesOverCap{ 0 }, Frames{ 0 };
 };
 
 UCLASS(Transient, NotBlueprintable)
@@ -67,6 +77,8 @@ public:
 	TWeakObjectPtr<USkeletalMeshComponent> Source;
 
 	bool IsRetargeting() const;
+	/** Foot IK stats: largest applied correction (cm, <= 2), frames whose needed correction exceeded the cap, frames. */
+	void GetFootIk(float& OutMaxCm, int32& OutOverCap, int32& OutFrames) const;
 
 protected:
 	virtual FAnimInstanceProxy* CreateAnimInstanceProxy() override { return new FBoxDisplayAnimProxy(this); }

@@ -1,12 +1,14 @@
 """Headless Blender: build SK_unitree_r1_a5_Proxy (UNREAL-HUMANOID.md §1, R29/R31) from Art/Export/r1_proxy_rig.json.
 
-    "C:\\Program Files\\Blender Foundation\\Blender 5.3\\blender.exe" -b --factory-startup --python Scripts/blender/build_r1_proxy.py
+    "C:\\Program Files\\Blender Foundation\\Blender 5.3\\blender.exe" -b --factory-startup --python
+    Scripts/blender/build_r1_proxy.py
 
 Rig: one bone per MJCF body of the creature (27), same names and parent chain, "pelvis" is the top bone. The armature
 OBJECT is named "root": Blender's FBX exporter writes it as the parent node of the bones and Unreal imports that node as
 the skeleton's root bone, so the Unreal skeleton is root (= MuJoCo world / actor origin) -> pelvis -> ... (28 bones).
 Every bone's rest frame is its body frame at keyframe "home" (contract.action.default), so the sim retarget pose is the
-bind pose (R31). Each visual STL is placed exactly as MuJoCo places it (geom frame * inverse mesh recentring) and skinned
+bind pose (R31). Each visual STL is placed exactly as MuJoCo places it (geom frame * inverse mesh recentring) and
+skinned
 100 % to its body's bone: the proxy is an exact, rigid copy, with no IK and no blending.
 
 Writes Art/Export/SK_unitree_r1_a5_Proxy.fbx and Art/Blend/r1_proxy.blend, and prints the verification:
@@ -101,8 +103,11 @@ def main():
         hi = [max(v.co[i] for v in ob.data.vertices) for i in range(3)]
         aabb_err = max(aabb_err, *(abs(a - b) for a, b in zip(lo + hi, g["world_aabb"][0] + g["world_aabb"][1])))
         kind = (
-            "accent" if any(k in g["mesh"] for k in ACCENT_PARTS)
-            else "joint" if any(k in g["mesh"] for k in JOINT_PARTS) or g["rgba"][:3] != [0.7921599745750427, 0.8196099996566772, 0.9333299994468689]
+            "accent"
+            if any(k in g["mesh"] for k in ACCENT_PARTS)
+            else "joint"
+            if any(k in g["mesh"] for k in JOINT_PARTS)
+            or g["rgba"][:3] != [0.7921599745750427, 0.8196099996566772, 0.9333299994468689]
             else "body"
         )
         ob.data.materials.clear()

@@ -1,5 +1,6 @@
 #include "BoxPolicy.h"
 
+#include "BoxAlloc.h"
 #include "BoxSha256.h"
 #include "Dom/JsonObject.h"
 #include "Misc/FileHelper.h"
@@ -37,7 +38,7 @@ FString FBoxBrainStatus::Summary() const
 {
 	if (!bLoaded)
 		return FString::Printf(TEXT("policy incompatible: %s (%s)"), *Name, Problems.Num() ? *Problems[0] : TEXT("not loaded"));
-	return FString::Printf(TEXT("%s: tier %s, %s, %s"), *Name, *Tier, bOwn ? TEXT("own") : TEXT("foreign"),
+	return FString::Printf(TEXT("%s (%s): tier %s, %s, %s"), *Name, *Skill, *Tier, bOwn ? TEXT("own") : TEXT("foreign"),
 		bPortable ? TEXT("PORTABLE") : TEXT("NOT PORTABLE"));
 }
 
@@ -119,7 +120,29 @@ bool FBoxPolicy::Verify(const FString& OnnxPath, const FBoxLock& Lock, const FSt
 	if (!CardSha.IsEmpty() && BoxSha256::HexFile(CardPathFor(OnnxPath)) != CardSha)
 		P.Add(TEXT("training card changed or missing since the sidecar was written"));
 
-	if (const TSharedPtr<FJsonObject> Card = ReadJson(CardPathFor(OnnxPath))) Out.Tier = Str(*Card, TEXT("tier"));
+	if (const TSharedPtr<FJsonObject> Card = ReadJson(CardPathFor(OnnxPath)))
+	{
+		Out.Tier = Str(*Card, TEXT("tier"));
+		const TSharedPtr<FJsonObject>* SkillObj = nullptr;
+		const TSharedPtr<FJsonObject>* Ranges = nullptr;
+		if (Card->TryGetObjectField(TEXT("skill"), SkillObj) && (*SkillObj)->TryGetObjectField(TEXT("command_ranges"), Ranges))
+		{
+			Out.Skill = Str(**SkillObj, TEXT("name"));
+			const TCHAR* Keys[3] = { TEXT("vx"), TEXT("vy"), TEXT("wz") };
+			int32 Got = 0;
+			for (int32 k = 0; k < 3; ++k)
+			{
+				const TArray<TSharedPtr<FJsonValue>>* R = nullptr;
+				if ((*Ranges)->TryGetArrayField(Keys[k], R) && R->Num() == 2)
+				{
+					Out.CmdLo[k] = (float)(*R)[0]->AsNumber();
+					Out.CmdHi[k] = (float)(*R)[1]->AsNumber();
+					++Got;
+				}
+			}
+			Out.bHasCmdRanges = Got == 3;
+		}
+	}
 	else Out.Tier = TEXT("none");
 
 	// own or foreign (R41): own means this repo's registry lists exactly these bytes
@@ -194,9 +217,11 @@ bool FBoxPolicy::Run(const float* Obs, float* Action) const
 	if (!Net) return false;
 	const UE::NNE::FTensorBindingCPU In{ (void*)Obs, (uint64)BoxContract::NObs * sizeof(float) };
 	const UE::NNE::FTensorBindingCPU Out{ Action, (uint64)BoxContract::NAction * sizeof(float) };
+	const uint64 A0 = BoxAlloc::ThreadCount();
 	const uint64 T0 = FPlatformTime::Cycles64();
 	const bool bOk = Net->RunSync({ In }, { Out }) == UE::NNE::EResultStatus::Ok;
 	InferenceCycles.fetch_add(FPlatformTime::Cycles64() - T0, std::memory_order_relaxed);
+	RunAllocs.fetch_add(BoxAlloc::ThreadCount() - A0, std::memory_order_relaxed);
 	InferenceCalls.fetch_add(1, std::memory_order_relaxed);
 	for (int32 i = 0; i < BoxContract::NAction; ++i)
 		if (!std::isfinite(Action[i])) { Action[i] = 0.f; NonFinite.fetch_add(1, std::memory_order_relaxed); }

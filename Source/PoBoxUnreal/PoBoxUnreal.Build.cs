@@ -9,7 +9,7 @@ public class PoBoxUnreal : ModuleRules
 		PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
 
 		PublicDependencyModuleNames.AddRange(new string[] { "Core", "CoreUObject", "Engine", "URLab" });
-		PrivateDependencyModuleNames.AddRange(new string[] { "NNE", "Json", "InputCore", "Slate", "SlateCore", "IKRig", "AnimGraphRuntime" });
+		PrivateDependencyModuleNames.AddRange(new string[] { "NNE", "Json", "InputCore", "Slate", "SlateCore", "IKRig", "AnimGraphRuntime", "RenderCore", "RHI" });
 
 		// Version stamp (fleet rule: YYMMDD, lower-right corner): UTC date of the HEAD commit, else today (UTC).
 		string Stamp = DateTime.UtcNow.ToString("yyMMdd");

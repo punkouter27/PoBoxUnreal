@@ -1,6 +1,7 @@
 """Headless Blender: the PoBoxUnreal arena, built procedurally (no hand-placed vertices, rerunnable).
 
-    "C:\\Program Files\\Blender Foundation\\Blender 5.3\\blender.exe" -b --factory-startup --python Scripts/blender/build_arena.py
+    "C:\\Program Files\\Blender Foundation\\Blender 5.3\\blender.exe" -b --factory-startup --python
+    Scripts/blender/build_arena.py
     ... --python Scripts/blender/build_arena.py -- --no-render       # skip the preview render
 
 Coordinates match MuJoCo and training/assets/ring.xml exactly: metres, Z-up, the canvas TOP is z = 0 (MuJoCo's floor
@@ -45,8 +46,18 @@ def image(name):
     return bpy.data.images.load(str(p), check_existing=True) if p.is_file() else None
 
 
-def material(name, base=(0.5, 0.5, 0.5), metallic=0.0, roughness=0.5, color_tex=None, normal_tex=None,
-             tint=None, emission=None, vertex_color=False, coat=0.0):
+def material(
+    name,
+    base=(0.5, 0.5, 0.5),
+    metallic=0.0,
+    roughness=0.5,
+    color_tex=None,
+    normal_tex=None,
+    tint=None,
+    emission=None,
+    vertex_color=False,
+    coat=0.0,
+):
     m = bpy.data.materials.new(name)
     m.use_nodes = True
     nt = m.node_tree
@@ -88,19 +99,54 @@ def material(name, base=(0.5, 0.5, 0.5), metallic=0.0, roughness=0.5, color_tex=
 
 def build_materials():
     return {
-        "canvas": material("M_Canvas", (0.86, 0.86, 0.84), roughness=0.85, color_tex="AmbientCG/T_CanvasFabric_Color.jpg",
-                           normal_tex="AmbientCG/Fabric030_Normal.jpg"),
-        "skirt": material("M_Skirt", (0.05, 0.07, 0.16), roughness=0.7, color_tex="AmbientCG/T_CanvasFabric_Color.jpg",
-                          normal_tex="AmbientCG/Fabric030_Normal.jpg", tint=(0.06, 0.08, 0.2)),
-        "rope_red": material("M_Rope_Red", (0.7, 0.05, 0.05), roughness=0.55, color_tex="AmbientCG/T_Rope_Color.jpg",
-                             normal_tex="AmbientCG/T_Rope_Normal.jpg", tint=(0.85, 0.08, 0.08)),
-        "rope_white": material("M_Rope_White", (0.9, 0.9, 0.9), roughness=0.55, color_tex="AmbientCG/T_Rope_Color.jpg",
-                               normal_tex="AmbientCG/T_Rope_Normal.jpg", tint=(1.0, 1.0, 1.0)),
-        "rope_blue": material("M_Rope_Blue", (0.05, 0.1, 0.7), roughness=0.55, color_tex="AmbientCG/T_Rope_Color.jpg",
-                              normal_tex="AmbientCG/T_Rope_Normal.jpg", tint=(0.08, 0.16, 0.85)),
-        "pad_red": material("M_Pad_Red", (0.75, 0.04, 0.04), roughness=0.35, normal_tex="AmbientCG/T_Leather_Normal.jpg", coat=0.4),
-        "pad_blue": material("M_Pad_Blue", (0.04, 0.12, 0.75), roughness=0.35, normal_tex="AmbientCG/T_Leather_Normal.jpg", coat=0.4),
-        "pad_white": material("M_Pad_White", (0.9, 0.9, 0.88), roughness=0.35, normal_tex="AmbientCG/T_Leather_Normal.jpg", coat=0.4),
+        "canvas": material(
+            "M_Canvas",
+            (0.86, 0.86, 0.84),
+            roughness=0.85,
+            color_tex="AmbientCG/T_CanvasFabric_Color.jpg",
+            normal_tex="AmbientCG/Fabric030_Normal.jpg",
+        ),
+        "skirt": material(
+            "M_Skirt",
+            (0.05, 0.07, 0.16),
+            roughness=0.7,
+            color_tex="AmbientCG/T_CanvasFabric_Color.jpg",
+            normal_tex="AmbientCG/Fabric030_Normal.jpg",
+            tint=(0.06, 0.08, 0.2),
+        ),
+        "rope_red": material(
+            "M_Rope_Red",
+            (0.7, 0.05, 0.05),
+            roughness=0.55,
+            color_tex="AmbientCG/T_Rope_Color.jpg",
+            normal_tex="AmbientCG/T_Rope_Normal.jpg",
+            tint=(0.85, 0.08, 0.08),
+        ),
+        "rope_white": material(
+            "M_Rope_White",
+            (0.9, 0.9, 0.9),
+            roughness=0.55,
+            color_tex="AmbientCG/T_Rope_Color.jpg",
+            normal_tex="AmbientCG/T_Rope_Normal.jpg",
+            tint=(1.0, 1.0, 1.0),
+        ),
+        "rope_blue": material(
+            "M_Rope_Blue",
+            (0.05, 0.1, 0.7),
+            roughness=0.55,
+            color_tex="AmbientCG/T_Rope_Color.jpg",
+            normal_tex="AmbientCG/T_Rope_Normal.jpg",
+            tint=(0.08, 0.16, 0.85),
+        ),
+        "pad_red": material(
+            "M_Pad_Red", (0.75, 0.04, 0.04), roughness=0.35, normal_tex="AmbientCG/T_Leather_Normal.jpg", coat=0.4
+        ),
+        "pad_blue": material(
+            "M_Pad_Blue", (0.04, 0.12, 0.75), roughness=0.35, normal_tex="AmbientCG/T_Leather_Normal.jpg", coat=0.4
+        ),
+        "pad_white": material(
+            "M_Pad_White", (0.9, 0.9, 0.88), roughness=0.35, normal_tex="AmbientCG/T_Leather_Normal.jpg", coat=0.4
+        ),
         "steel": material("M_Steel_Black", (0.03, 0.03, 0.035), metallic=1.0, roughness=0.3),
         "alu": material("M_Truss_Alu", (0.75, 0.76, 0.78), metallic=1.0, roughness=0.25),
         "floor": material("M_Venue_Floor", (0.05, 0.05, 0.055), roughness=0.22, coat=0.3),
@@ -146,7 +192,9 @@ class Piece:
         c = [(lo[i] + hi[i]) / 2 for i in range(3)]
         s = [hi[i] - lo[i] for i in range(3)]
         r = bmesh.ops.create_cube(self.bm, size=1.0, matrix=Matrix.Translation(c) @ Matrix.Diagonal((*s, 1.0)))
-        faces = self._finish(r["verts"][0].link_faces[:] and list({f for v in r["verts"] for f in v.link_faces}), m, color)
+        faces = self._finish(
+            r["verts"][0].link_faces[:] and list({f for v in r["verts"] for f in v.link_faces}), m, color
+        )
         for f in faces:
             f.smooth = False
         return faces
@@ -156,12 +204,15 @@ class Piece:
         d = b - a
         rot = d.to_track_quat("Z", "Y").to_matrix().to_4x4()
         M = Matrix.Translation((a + b) / 2) @ rot
-        res = bmesh.ops.create_cone(self.bm, cap_ends=cap, segments=segs, radius1=r, radius2=r, depth=d.length, matrix=M)
+        res = bmesh.ops.create_cone(
+            self.bm, cap_ends=cap, segments=segs, radius1=r, radius2=r, depth=d.length, matrix=M
+        )
         return self._finish(list({f for v in res["verts"] for f in v.link_faces}), m, color)
 
     def sphere(self, c, r, m, segs=8, color=None):
-        res = bmesh.ops.create_uvsphere(self.bm, u_segments=segs, v_segments=max(4, segs // 2), radius=r,
-                                        matrix=Matrix.Translation(c))
+        res = bmesh.ops.create_uvsphere(
+            self.bm, u_segments=segs, v_segments=max(4, segs // 2), radius=r, matrix=Matrix.Translation(c)
+        )
         return self._finish(list({f for v in res["verts"] for f in v.link_faces}), m, color)
 
     def object(self, uv_size=1.0):
@@ -233,7 +284,9 @@ def ring_steps(M):
             h = FLOOR_Z + (i + 1) * (-FLOOR_Z - 0.06) / 4
             d = (4 - i) * 0.32
             x0 = sx * (APRON + 0.02)
-            p.box((min(x0, x0 + sx * d), sy * 2.2 - 0.5, FLOOR_Z), (max(x0, x0 + sx * d), sy * 2.2 + 0.5, h), M["steel"])
+            p.box(
+                (min(x0, x0 + sx * d), sy * 2.2 - 0.5, FLOOR_Z), (max(x0, x0 + sx * d), sy * 2.2 + 0.5, h), M["steel"]
+            )
     return p.object()
 
 
@@ -267,16 +320,29 @@ def ringside(M):
             lo = (-2.5, APRON + 1.2, FLOOR_Z)
             hi = (2.5, APRON + 1.9, FLOOR_Z + 0.76)
             corners = [(c * x - s * y, s * x + c * y) for x, y in ((lo[0], lo[1]), (hi[0], hi[1]))]
-            p.box((min(corners[0][0], corners[1][0]), min(corners[0][1], corners[1][1]), FLOOR_Z),
-                  (max(corners[0][0], corners[1][0]), max(corners[0][1], corners[1][1]), FLOOR_Z + 0.76), M["table"])
+            p.box(
+                (min(corners[0][0], corners[1][0]), min(corners[0][1], corners[1][1]), FLOOR_Z),
+                (max(corners[0][0], corners[1][0]), max(corners[0][1], corners[1][1]), FLOOR_Z + 0.76),
+                M["table"],
+            )
         for i in range(-5, 6):
             lx, ly = i * 0.55, APRON + 2.4
             chair(p, c * lx - s * ly, s * lx + c * ly, ang - math.pi / 2, M["seat"], M["steel"])
     return p.object()
 
 
-SHIRTS = [(0.8, 0.1, 0.1), (0.1, 0.2, 0.7), (0.9, 0.9, 0.9), (0.05, 0.05, 0.05), (0.85, 0.6, 0.1), (0.2, 0.5, 0.25),
-          (0.5, 0.15, 0.5), (0.3, 0.3, 0.32), (0.95, 0.4, 0.5), (0.15, 0.4, 0.6)]
+SHIRTS = [
+    (0.8, 0.1, 0.1),
+    (0.1, 0.2, 0.7),
+    (0.9, 0.9, 0.9),
+    (0.05, 0.05, 0.05),
+    (0.85, 0.6, 0.1),
+    (0.2, 0.5, 0.25),
+    (0.5, 0.15, 0.5),
+    (0.3, 0.3, 0.32),
+    (0.95, 0.4, 0.5),
+    (0.15, 0.4, 0.6),
+]
 SKIN = [(0.95, 0.76, 0.62), (0.78, 0.56, 0.4), (0.55, 0.36, 0.24), (0.36, 0.23, 0.15)]
 
 
@@ -289,13 +355,15 @@ def crowd_stands(M):
         c, s = math.cos(ang), math.sin(ang)
         half = start + rows * depth  # the stands run corner to corner
 
-        def W(lx, ly):
+        def W(lx, ly, c=c, s=s):  # bind this side's rotation
             return (c * lx - s * ly, s * lx + c * ly)
 
         for r in range(rows):
             y0, z0 = start + r * depth, FLOOR_Z + r * rise
             a, b = W(-half + 1.0 + r * 0.0, y0), W(half - 1.0, y0 + depth)
-            stands.box((min(a[0], b[0]), min(a[1], b[1]), FLOOR_Z), (max(a[0], b[0]), max(a[1], b[1]), z0 + rise), M["stand"])
+            stands.box(
+                (min(a[0], b[0]), min(a[1], b[1]), FLOOR_Z), (max(a[0], b[0]), max(a[1], b[1]), z0 + rise), M["stand"]
+            )
             n = int((2 * half - 2.0) / 0.6)
             for i in range(n):
                 lx = -half + 1.3 + i * 0.6
@@ -330,7 +398,13 @@ def truss_and_lights(M):
             tgt = Vector((0, 0, 0)) - Vector((x, y, z))
             d = tgt.normalized() * 0.35
             p.cyl((x, y, z - 0.05), (x + d.x, y + d.y, z - 0.05 + d.z), 0.11, M["steel"], segs=12)
-            p.cyl((x + d.x, y + d.y, z - 0.05 + d.z), (x + d.x * 1.02, y + d.y * 1.02, z - 0.05 + d.z * 1.02), 0.1, M["lamp"], segs=12)
+            p.cyl(
+                (x + d.x, y + d.y, z - 0.05 + d.z),
+                (x + d.x * 1.02, y + d.y * 1.02, z - 0.05 + d.z * 1.02),
+                0.1,
+                M["lamp"],
+                segs=12,
+            )
         # hanging cables
         p.cyl((x0, y0, z + h), (x0 * 0.6, y0 * 0.6, 14.0), 0.01, M["steel"], segs=4, cap=False)
     return p.object()
@@ -415,10 +489,18 @@ def preview(parts):
     r = sc.render
     r.resolution_x, r.resolution_y, r.resolution_percentage = 1600, 900, 100
     engines = [e.identifier for e in bpy.types.RenderSettings.bl_rna.properties["engine"].enum_items]
-    r.engine = "BLENDER_EEVEE" if "BLENDER_EEVEE" in engines else ("BLENDER_EEVEE_NEXT" if "BLENDER_EEVEE_NEXT" in engines else "CYCLES")
+    r.engine = (
+        "BLENDER_EEVEE"
+        if "BLENDER_EEVEE" in engines
+        else ("BLENDER_EEVEE_NEXT" if "BLENDER_EEVEE_NEXT" in engines else "CYCLES")
+    )
     if r.engine == "CYCLES":
         sc.cycles.samples = 64
-    sc.view_settings.view_transform = "AgX" if "AgX" in [v.identifier for v in sc.view_settings.bl_rna.properties["view_transform"].enum_items] else "Filmic"
+    sc.view_settings.view_transform = (
+        "AgX"
+        if "AgX" in [v.identifier for v in sc.view_settings.bl_rna.properties["view_transform"].enum_items]
+        else "Filmic"
+    )
     r.filepath = str(PREVIEW)
     r.image_settings.file_format = "PNG"
     bpy.ops.render.render(write_still=True)
@@ -430,8 +512,17 @@ def main():
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.context.scene.unit_settings.system = "METRIC"
     M = build_materials()
-    parts = [ring_platform(M), ring_posts(M), ring_ropes(M), ring_steps(M), venue_floor(M), ringside(M),
-             *crowd_stands(M), truss_and_lights(M), scoreboard(M)]
+    parts = [
+        ring_platform(M),
+        ring_posts(M),
+        ring_ropes(M),
+        ring_steps(M),
+        venue_floor(M),
+        ringside(M),
+        *crowd_stands(M),
+        truss_and_lights(M),
+        scoreboard(M),
+    ]
     total = 0
     for ob in parts:
         tris = sum(len(p.vertices) - 2 for p in ob.data.polygons)

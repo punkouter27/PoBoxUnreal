@@ -2,9 +2,11 @@
 
 #include <cmath>
 
+namespace BoxRoleObs
+{
 using namespace BoxContract;
 
-void BoxRoleObs::ProjectedGravity(const double Q[4], double Out[3])
+void ProjectedGravity(const double Q[4], double Out[3])
 {
 	const double w = Q[0], x = Q[1], y = Q[2], z = Q[3];
 	const double n = w * w + x * x + y * y + z * z;
@@ -15,7 +17,7 @@ void BoxRoleObs::ProjectedGravity(const double Q[4], double Out[3])
 	Out[0] = -R20; Out[1] = -R21; Out[2] = -R22;
 }
 
-void BoxRoleObs::Build(const double JointPos[NRoles], const double JointVel[NRoles], const double PelvisQuat[4],
+void Build(const double JointPos[NRoles], const double JointVel[NRoles], const double PelvisQuat[4],
 	const double PelvisAngVel[3], const float PrevAction[NRoles], const float Cmd[3], double GaitPhase, float Out[NObs])
 {
 	for (int32 i = 0; i < NObs; ++i) Out[i] = 0.f;
@@ -39,4 +41,5 @@ void BoxRoleObs::Build(const double JointPos[NRoles], const double JointVel[NRol
 	}
 	for (int32 i = 0; i < NRoles; ++i) Out[RoleMaskStart + i] = Mask[i];
 	if (MorphologyId >= 0 && MorphologyId < OnehotSize) Out[MorphologyOnehotStart + MorphologyId] = 1.f;
+}
 }

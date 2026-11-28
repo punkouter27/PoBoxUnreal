@@ -8,7 +8,7 @@ namespace BoxContract
 {
 	inline constexpr const TCHAR* Creature = TEXT("unitree_r1_a5");
 	inline constexpr const TCHAR* InterfaceSha256 = TEXT("94377ebae772ff6ce29d36bfbd90a71c86ffaba5cbc88a2639ac0bf3332650e9");
-	inline constexpr const TCHAR* MorphologySha256 = TEXT("011b3ffb8e776ff96716dac2080c6a1b7201e90cccff411d3ade03810d23992c");
+	inline constexpr const TCHAR* MorphologySha256 = TEXT("b49bb36630232e25eebfd43e76bfb3f81b9d738fbd7f0bc7e48e4eb105a13ca3");
 	inline constexpr const TCHAR* PhysicsSha256 = TEXT("7072afd507e5c21da2ac81a72a2bf7fba5bd8f3b9130ae23f14c0c9b58df9c4a");
 	inline constexpr const TCHAR* InterfaceSha16 = TEXT("94377ebae772ff6c");
 	inline constexpr const TCHAR* MuJoCoVersion = TEXT("4.0.0");

@@ -64,6 +64,11 @@ public:
 	bool IsShowingProxy() const;
 	bool IsShowingDisplay() const;
 	bool IsDisplayRetargeting() const;
+	/** Display-mesh foot IK: largest correction applied (cm, cap 2), frames that needed more, frames evaluated. */
+	void GetFootIk(float& OutMaxCm, int32& OutOverCap, int32& OutFrames) const;
+	/** The corner colour on the R1's accent parts (red_ red, blue_ blue), so the fighters can be told apart. */
+	FLinearColor GetCornerColor() const;
+	int32 TintedSlots = 0;
 	UBoxController* GetController() const { return Controller.Get(); }
 	int32 GetFighterIndex() const { return FighterIndex; }
 

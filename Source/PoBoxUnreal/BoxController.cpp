@@ -1,5 +1,6 @@
 #include "BoxController.h"
 
+#include "BoxAlloc.h"
 #include "BoxRoleObs.h"
 #include "Dom/JsonObject.h"
 #include "Misc/CommandLine.h"
@@ -55,9 +56,14 @@ void UBoxController::SetCommand(int32 i, float Vx, float Vy, float Wz)
 {
 	if (!Fighters.IsValidIndex(i)) return;
 	FBoxFighter& F = *Fighters[i];
-	F.CmdVx.store(FMath::Clamp(Vx, BoxContract::CmdVx[0], BoxContract::CmdVx[1]));
-	F.CmdVy.store(FMath::Clamp(Vy, BoxContract::CmdVy[0], BoxContract::CmdVy[1]));
-	F.CmdWz.store(FMath::Clamp(Wz, BoxContract::CmdWz[0], BoxContract::CmdWz[1]));
+	// the loaded brain's own skill ranges (its card) win: a stand brain is only ever commanded zero
+	const FBoxBrainStatus& B = Policy.GetStatus();
+	const bool bCard = B.bLoaded && B.bHasCmdRanges;
+	const float Lo[3] = { bCard ? B.CmdLo[0] : BoxContract::CmdVx[0], bCard ? B.CmdLo[1] : BoxContract::CmdVy[0], bCard ? B.CmdLo[2] : BoxContract::CmdWz[0] };
+	const float Hi[3] = { bCard ? B.CmdHi[0] : BoxContract::CmdVx[1], bCard ? B.CmdHi[1] : BoxContract::CmdVy[1], bCard ? B.CmdHi[2] : BoxContract::CmdWz[1] };
+	F.CmdVx.store(FMath::Clamp(Vx, Lo[0], Hi[0]));
+	F.CmdVy.store(FMath::Clamp(Vy, Lo[1], Hi[1]));
+	F.CmdWz.store(FMath::Clamp(Wz, Lo[2], Hi[2]));
 }
 
 void UBoxController::RequestPush(int32 i, const FVector& MjDeltaV)
@@ -69,6 +75,8 @@ void UBoxController::RequestPush(int32 i, const FVector& MjDeltaV)
 
 void UBoxController::RequestReset(int32 i) { if (Fighters.IsValidIndex(i)) Fighters[i]->bResetRequested.store(true); }
 
+bool UBoxController::IsCountingAllocs() const { return BoxAlloc::IsActive(); }
+
 FString UBoxController::ResolveBrainPath() const
 {
 	FString Path;
@@ -78,10 +86,11 @@ FString UBoxController::ResolveBrainPath() const
 	{
 		const TArray<TSharedPtr<FJsonValue>>* Agents = nullptr;
 		if (Reg->TryGetArrayField(TEXT("agents"), Agents) || Reg->TryGetArrayField(TEXT("policies"), Agents))
-			for (const TSharedPtr<FJsonValue>& A : *Agents)
+			for (int32 i = Agents->Num() - 1; i >= 0; --i)	// the newest current own brain; legacy ones are fenced (R22)
 			{
-				const TSharedPtr<FJsonObject> O = A->AsObject();
-				FString App, P;
+				const TSharedPtr<FJsonObject> O = (*Agents)[i]->AsObject();
+				FString App, P, Status;
+				if (O.IsValid() && O->TryGetStringField(TEXT("status"), Status) && Status == TEXT("legacy")) continue;
 				if (O.IsValid() && O->TryGetStringField(TEXT("app"), App) && App == TEXT("PoBoxUnreal") && O->TryGetStringField(TEXT("path"), P))
 					return ProjectPath(P);
 			}
@@ -117,11 +126,11 @@ bool UBoxController::ApplyFingerprint(mjModel* m, FString& Report)
 	}
 	double FpMass = 0.0;
 	Fp->TryGetNumberField(TEXT("total_mass"), FpMass);
-	int32 Missing = 0, GeomMissing = 0, Written = 0;
-	const TSharedPtr<FJsonObject>* Bodies;
-	const TArray<TSharedPtr<FJsonValue>>* Joints;
-	const TSharedPtr<FJsonObject>* Acts;
-	const TArray<TSharedPtr<FJsonValue>>* Geoms;
+	int32 Missing = 0, GeomMissing = 0, GeomRepaired = 0, Written = 0;
+	const TSharedPtr<FJsonObject>* Bodies = nullptr;
+	const TArray<TSharedPtr<FJsonValue>>* Joints = nullptr;
+	const TSharedPtr<FJsonObject>* Acts = nullptr;
+	const TArray<TSharedPtr<FJsonValue>>* Geoms = nullptr;
 	const bool bShape = Fp->TryGetObjectField(TEXT("bodies"), Bodies) && Fp->TryGetArrayField(TEXT("joints"), Joints)
 		&& Fp->TryGetObjectField(TEXT("actuators"), Acts) && Fp->TryGetArrayField(TEXT("geoms"), Geoms);
 	if (!bShape) { Report = TEXT("fingerprint is malformed"); return false; }
@@ -188,13 +197,43 @@ bool UBoxController::ApplyFingerprint(mjModel* m, FString& Report)
 		else
 			for (const TUniquePtr<FBoxFighter>& FPtr : Fighters)
 			{
-				const int32 b = Find(m, mjOBJ_BODY, ScenePrefix + FPtr->Prefix + Body);
-				const int32 k = (int32)O.GetNumberField(TEXT("index"));
-				Targets.Add(b >= 0 && k < m->body_geomnum[b] ? m->body_geomadr[b] + k : -1);
+				// a named creature geom by its prefixed name; otherwise by its body and its order inside that body
+				const FString Name = O.GetStringField(TEXT("name"));
+				int32 g = Name.IsEmpty() ? -1 : Find(m, mjOBJ_GEOM, ScenePrefix + FPtr->Prefix + Name);
+				if (g < 0)
+				{
+					const int32 b = Find(m, mjOBJ_BODY, ScenePrefix + FPtr->Prefix + Body);
+					const int32 k = (int32)O.GetNumberField(TEXT("index"));
+					g = b >= 0 && k < m->body_geomnum[b] ? m->body_geomadr[b] + k : -1;
+				}
+				Targets.Add(g);
 			}
+		bool bVisual = false;
+		O.TryGetBoolField(TEXT("visual"), bVisual);
+		const int32 Type = (int32)O.GetNumberField(TEXT("type"));
 		for (const int32 g : Targets)
 		{
-			if (g < 0 || m->geom_type[g] != (int32)O.GetNumberField(TEXT("type"))) { ++GeomMissing; continue; }
+			if (g < 0)
+			{
+				if (GeomMissing++ < 12)
+					UE_LOG(LogPoBox, Warning, TEXT("fingerprint geom unmatched: '%s' body %s index %d"), *O.GetStringField(TEXT("name")), *Body, (int32)O.GetNumberField(TEXT("index")));
+				continue;
+			}
+			if (bVisual) continue;	// drawing only: never collides, carries no mass; its pose stays URLab's
+			if (m->geom_type[g] != Type)
+			{
+				// URLab rebuilt this collision geom as another shape (the R1's fromto foot capsules come back as spheres):
+				// write MuJoCo's own shape back, with the broadphase bounds it derived from it (R15)
+				UE_LOG(LogPoBox, Log, TEXT("R15: geom %d '%s' rebuilt by URLab as type %d, restored to type %d"), g, *O.GetStringField(TEXT("name")), m->geom_type[g], Type);
+				m->geom_type[g] = Type;
+				++GeomRepaired;
+			}
+			Put(O, TEXT("size"), m->geom_size + 3 * g, 3);
+			Put(O, TEXT("pos"), m->geom_pos + 3 * g, 3);
+			Put(O, TEXT("quat"), m->geom_quat + 4 * g, 4);
+			Put(O, TEXT("aabb"), m->geom_aabb + 6 * g, 6);
+			double Rbound = 0.0;
+			if (O.TryGetNumberField(TEXT("rbound"), Rbound)) m->geom_rbound[g] = Rbound;
 			Put(O, TEXT("friction"), m->geom_friction + 3 * g, 3);
 			Put(O, TEXT("solref"), m->geom_solref + mjNREF * g, mjNREF);
 			Put(O, TEXT("solimp"), m->geom_solimp + mjNIMP * g, mjNIMP);
@@ -208,8 +247,8 @@ bool UBoxController::ApplyFingerprint(mjModel* m, FString& Report)
 	const TArray<TSharedPtr<FJsonValue>>* Home;
 	if (Fp->TryGetArrayField(TEXT("home_qpos"), Home) && Home->Num() > 2) HomeZ = (*Home)[2]->AsNumber();
 	const bool bOk = Missing == 0 && GeomMissing == 0;
-	Report = FString::Printf(TEXT("R15: option + %d fingerprint entries; %d names missing, %d geoms unmatched; mass %s (fingerprint %.3f) -> %s"),
-		Written, Missing, GeomMissing, *FString::Join(MassReport, TEXT(", ")), FpMass, bOk ? TEXT("fingerprint OK") : TEXT("FINGERPRINT MISMATCH"));
+	Report = FString::Printf(TEXT("R15: option + %d fingerprint entries; %d names missing, %d geoms unmatched, %d geom shapes restored; mass %s (fingerprint %.3f) -> %s"),
+		Written, Missing, GeomMissing, GeomRepaired, *FString::Join(MassReport, TEXT(", ")), FpMass, bOk ? TEXT("fingerprint OK") : TEXT("FINGERPRINT MISMATCH"));
 	return bOk;
 }
 
@@ -261,6 +300,20 @@ void UBoxController::Bind(mjModel* m, mjData* d, const TMap<int32, UMjActuator*>
 	bool bAll = true;
 	for (TUniquePtr<FBoxFighter>& F : Fighters) bAll &= BindFighter(m, *F, Fighting);
 
+	// contact classification for sound: which fighter owns each geom, and which geoms are feet (allocated here, once)
+	GeomOwner.Init(-1, m->ngeom);
+	GeomFoot.Init(0, m->ngeom);
+	for (int32 g = 0; g < m->ngeom; ++g)
+	{
+		const int32 Root = m->body_rootid[m->geom_bodyid[g]];
+		for (int32 i = 0; i < Fighters.Num(); ++i)
+			if (Fighters[i]->RootBody >= 0 && Root == Fighters[i]->RootBody) GeomOwner[g] = (int8)i;
+		const char* N = mj_id2name(m, mjOBJ_GEOM, g);
+		const FString Name = N ? UTF8_TO_TCHAR(N) : TEXT("");
+		if (GeomOwner[g] >= 0 && Name.Contains(TEXT("foot")) && Name.Contains(TEXT("collision")))
+			GeomFoot[g] = Name.Contains(TEXT("left_")) ? 1 : (Name.Contains(TEXT("right_")) ? 2 : 0);
+	}
+
 	const FString Brain = ResolveBrainPath();
 	const bool bBrain = !Brain.IsEmpty() && Policy.Load(Brain, FBoxLock::Load(), FBoxPolicy::DefaultRegistryPath());
 	if (Brain.IsEmpty()) UE_LOG(LogPoBox, Warning, TEXT("no brain configured: PD hold"));
@@ -303,7 +356,7 @@ void UBoxController::StepFighter(const mjModel* m, mjData* d, FBoxFighter& F, bo
 	BoxRoleObs::ProjectedGravity(d->qpos + F.RootQ + 3, G);
 	if ((d->qpos[F.RootQ + 2] < 0.55 * HomeZ || FMath::Abs(G[2]) < 0.3) && F.FallTime < 0.0) { F.FallTime = d->time; F.Falls.fetch_add(1); }
 	F.bFallen.store(F.FallTime >= 0.0);
-	if (F.FallTime >= 0.0 && d->time - F.FallTime > ResetAfterFallS) ResetFighter(m, d, F);
+	if (bAutoReset.load() && F.FallTime >= 0.0 && d->time - F.FallTime > ResetAfterFallS) ResetFighter(m, d, F);
 
 	if (bPolicyTick)
 	{
@@ -345,12 +398,71 @@ void UBoxController::StepFighter(const mjModel* m, mjData* d, FBoxFighter& F, bo
 	F.Yaw.store(std::atan2(2.0 * (Qr[3] * Qr[6] + Qr[4] * Qr[5]), 1.0 - 2.0 * (Qr[5] * Qr[5] + Qr[6] * Qr[6])));
 }
 
+void UBoxController::ScanContacts(const mjModel* m, const mjData* d)
+{
+	// 50 Hz: footsteps (a foot's first contact with the ring), robot-robot impacts and body thuds by normal force.
+	// mj_contactForce writes into a stack array: nothing here allocates.
+	uint8 Feet[8] = {};
+	for (int32 k = 0; k < d->ncon; ++k)
+	{
+		const mjContact& Con = d->contact[k];
+		if (Con.geom1 < 0 || Con.geom2 < 0 || Con.geom1 >= GeomOwner.Num() || Con.geom2 >= GeomOwner.Num()) continue;
+		const int32 A = GeomOwner[Con.geom1], B = GeomOwner[Con.geom2];
+		mjtNum F6[6];
+		mj_contactForce(m, d, k, F6);
+		const double N = FMath::Abs(F6[0]);
+		if (A >= 0 && B >= 0 && A != B)
+		{
+			for (const int32 Who : { A, B })
+			{
+				FBoxFighter& F = *Fighters[Who];
+				if (N > 150.0 && d->time - F.LastImpactT > 0.25) { F.LastImpactT = d->time; F.Impacts.fetch_add(1); F.LastImpactN.store((float)N); }
+			}
+		}
+		else if ((A >= 0) != (B >= 0))
+		{
+			const int32 G = A >= 0 ? Con.geom1 : Con.geom2;
+			const int32 Who = A >= 0 ? A : B;
+			if (Who >= 8) continue;
+			if (GeomFoot[G]) Feet[Who] |= GeomFoot[G];
+			else if (N > 400.0 && d->time - Fighters[Who]->LastThudT > 0.3)
+			{
+				Fighters[Who]->LastThudT = d->time;
+				Fighters[Who]->Thuds.fetch_add(1);
+			}
+		}
+	}
+	for (int32 i = 0; i < Fighters.Num() && i < 8; ++i)
+	{
+		FBoxFighter& F = *Fighters[i];
+		const uint8 NewDown = Feet[i] & ~F.FeetDown;
+		if (NewDown & 1) F.Footsteps.fetch_add(1);
+		if (NewDown & 2) F.Footsteps.fetch_add(1);
+		F.FeetDown = Feet[i];
+	}
+}
+
 void UBoxController::ComputeAndApply(mjModel* m, mjData* d, uint8 Source)
 {
 	if (!bReady) return;
+	const uint64 A0 = BoxAlloc::ThreadCount();
+	const uint64 C0 = FPlatformTime::Cycles64();
 	const bool bPolicyTick = StepCount % BoxContract::Decimation == 0;
 	for (TUniquePtr<FBoxFighter>& F : Fighters) StepFighter(m, d, *F, bPolicyTick);
+	if (bPolicyTick) ScanContacts(m, d);
 	++StepCount;
 	PhysicsSteps.fetch_add(1);
 	SimTime.store(d->time);
+
+	// profiling: this whole path (observation, policy, mapping, contacts) per physics step
+	const double Us = FPlatformTime::ToMilliseconds64(FPlatformTime::Cycles64() - C0) * 1000.0;
+	const uint64 Allocs = BoxAlloc::ThreadCount() - A0;
+	if (StepCount > 200)	// after warm-up (first brain calls set up ORT's own scratch)
+	{
+		TickUsSum.store(TickUsSum.load() + Us);
+		if (Us > TickUsMax.load()) TickUsMax.store(Us);
+		TickAllocsTotal.fetch_add(Allocs);
+		if (Allocs > TickAllocsMax.load()) TickAllocsMax.store(Allocs);
+		TickCount.fetch_add(1);
+	}
 }

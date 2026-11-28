@@ -90,17 +90,28 @@ def train(a) -> Path:
     actor, critic = Actor(n_obs, n_act), Critic(n_obs)
     opt = torch.optim.Adam(list(actor.parameters()) + list(critic.parameters()), lr=a.lr)
 
-    t0 = time.time()
+    steps, it, wall0 = 0, 0, 0.0
+    ckpt = out / "checkpoint.pt"
+    resumed = a.resume and ckpt.is_file()
+    if resumed:  # continue a run (a Spot VM taken back mid-run): weights, optimizer, counters, log
+        c = torch.load(ckpt, weights_only=False)
+        actor.load_state_dict(c["actor"])
+        critic.load_state_dict(c["critic"])
+        opt.load_state_dict(c["opt"])
+        steps, it, wall0 = int(c["steps"]), int(c["it"]), float(c["wall_s"])
+        print(f"resumed {ckpt}: iteration {it}, {steps:,} env steps, {wall0:.0f} s", flush=True)
+
+    t0 = time.time() - wall0  # wall_s in the log is the run's total, across resumes
     obs = torch.as_tensor(venv.reset())
     ep_ret = np.zeros(N)
-    steps, it = 0, 0
     cols = ["iter", "env_steps", "wall_s", "mean_return", "mean_ep_len_s", "fall_rate"] + [
         f"r_{k}" for k in E.CORE_TERMS
     ]
-    f = open(out / "train_log.csv", "w", newline="", encoding="utf-8")
+    f = open(out / "train_log.csv", "a" if resumed else "w", newline="", encoding="utf-8")
     w = csv.writer(f)
-    w.writerow(cols)
-    deadline = t0 + 60.0 * a.minutes
+    if not resumed:
+        w.writerow(cols)
+    deadline = time.time() + 60.0 * a.minutes
     try:
         while time.time() < deadline and steps < a.max_steps:
             it += 1
@@ -189,6 +200,28 @@ def train(a) -> Path:
             f.flush()
             if a.bench_cb:
                 a.bench_cb(t_sim, t_learn, T)
+            if a.save_every and it % a.save_every == 0:  # atomic: a Spot preemption never leaves half a file
+                tmp = out / "checkpoint.pt.tmp"
+                torch.save(
+                    {
+                        "actor": actor.state_dict(),
+                        "critic": critic.state_dict(),
+                        "opt": opt.state_dict(),
+                        "steps": steps,
+                        "it": it,
+                        "wall_s": time.time() - t0,
+                        "hidden": HIDDEN,
+                    },
+                    tmp,
+                )
+                for attempt in range(5):  # Windows: a scanner can hold the fresh file for a moment
+                    try:
+                        os.replace(tmp, ckpt)
+                        break
+                    except PermissionError:
+                        time.sleep(0.2 * (attempt + 1))
+                else:
+                    print(f"warning: checkpoint at iteration {it} not saved (file locked)", flush=True)
             if it % a.log_every == 0 or it == 1:
                 print(
                     f"it {it:4d} steps {steps:9,d} wall {wall:6.0f}s  {steps / wall:6.0f} sps  ret {mean_ret:8.2f}  "
@@ -254,14 +287,23 @@ def parser():
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--torch-threads", type=int, default=2)
     ap.add_argument("--log-every", type=int, default=5)
+    ap.add_argument("--save-every", type=int, default=25, help="iterations between checkpoint.pt saves (0 = never)")
+    ap.add_argument("--resume", action="store_true", help="continue from runs/<run>/checkpoint.pt if it exists")
+    ap.add_argument(
+        "--allow-long",
+        action="store_true",
+        help="allow runs longer than 15 minutes (only with the owner's approval: cloud/release training)",
+    )
     return ap
 
 
 def main(argv=None):
     a = parser().parse_args(argv)
     a.bench_cb = None
-    if a.minutes > 15:
-        raise SystemExit("runs longer than 15 minutes need an explicit ask (GPU/cloud training is a later milestone)")
+    if a.minutes > 15 and not a.allow_long:
+        raise SystemExit(
+            "runs longer than 15 minutes need the owner's approval: pass --allow-long (cloud-train.ps1 does)"
+        )
     train(a)
 
 

@@ -64,7 +64,7 @@ def build():
 
     # home: each fighter at UNITE's stand keyframe, in its corner
     home = []
-    for prefix, (x, y), yaw in FIGHTERS:
+    for _prefix, (x, y), yaw in FIGHTERS:
         q = list(single.key_qpos[0])
         q[0], q[1] = x, y
         q[3:7] = yaw_quat(yaw)
@@ -83,8 +83,10 @@ def build():
     OUT.write_text(xml, encoding="utf-8")
     check = mujoco.MjModel.from_xml_path(str(OUT.resolve()))
     assert check.nu == m.nu and check.nq == m.nq and check.nkey == 1
-    print(f"wrote {OUT.relative_to(ROOT)}: 2 x {iface.creature}, nq {check.nq}, nu {check.nu}, "
-          f"mass {float(np.sum(check.body_mass)):.3f} kg, {len(host.meshes)} meshes staged")
+    print(
+        f"wrote {OUT.relative_to(ROOT)}: 2 x {iface.creature}, nq {check.nq}, nu {check.nu}, "
+        f"mass {float(np.sum(check.body_mass)):.3f} kg, {len(host.meshes)} meshes staged"
+    )
 
 
 if __name__ == "__main__":

@@ -8,5 +8,6 @@ public class PoBoxUnrealEditorTarget : TargetRules
 		DefaultBuildSettings = BuildSettingsVersion.V7;
 		IncludeOrderVersion = EngineIncludeOrderVersion.Unreal5_8;
 		ExtraModuleNames.Add("PoBoxUnreal");
+		ExtraModuleNames.Add("PoBoxUnrealEditor");
 	}
 }

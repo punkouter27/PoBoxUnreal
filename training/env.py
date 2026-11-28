@@ -37,7 +37,7 @@ from role_obs import RoleObs, projected_gravity
 
 EPISODE_S = 20.0
 RESET = {"roll_pitch_max_rad": 0.05, "joint_std_rad": 0.02, "base_pos_std_m": 0.01}  # checked <= envelope limits
-STAND_SHARE = 0.2  # share of command draws that are exactly zero (stand)
+STAND_SHARE = 1.0 if contract.APP["skill"] == "stand" else 0.2  # share of command draws that are exactly zero
 FIELD_LIMIT_M = 9.0  # leaving the 20 m heightfield is a truncation
 SPAWN_GAP_M = (1.5, 3.0)  # the pair starts this far apart, facing each other
 RESPAWN_MIN_GAP_M = 1.2

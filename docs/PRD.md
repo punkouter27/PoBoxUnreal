@@ -1,7 +1,17 @@
 # PoBoxUnreal — Product Requirements (first attempt)
 
-Status: **draft, awaiting approval** · 2026-11-28 · UNITE `RULES.md` R1–R43 govern; where this file and
-UNITE disagree, UNITE wins.
+Status: **approved 2026-11-28**, amended the same day (below) · UNITE `RULES.md` R1–R43 govern; where this file
+and UNITE disagree, UNITE wins.
+
+> **Amendment (owner, 2026-11-28, during the build):** "this is a pure boxing simulation. so for now have the two
+> unitree r1 robots train against each other and learn basic behaviours like how to balance and move."
+> - The ring holds **two R1s** (`red_`, `blue_`), in training and in Unreal. One shared `footwork` brain drives both.
+> - Each robot observes only its own 131 floats: the opponent is part of the physical world (contacts, like the
+>   envelope's pushes), not an input. So the brain stays 131-only and can still earn `portable` and, later, `robot`.
+> - The two-creature scene is built with `MjSpec.attach` (prefixes), the spec-level form of the R3 mount, because an
+>   MJCF `<include>` cannot mount the same creature twice. `training/assets/ring.xml` stays the literal R3 mount.
+> - Robot-robot contacts keep the creature's own `condim 6`; `world_limits` govern world contacts, which are `condim 3`.
+> - In Unreal the player steers red; blue's autopilot closes in and circles (B: both on autopilot).
 
 ## 1. Problem, users, experience
 

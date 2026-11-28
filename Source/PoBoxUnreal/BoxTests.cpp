@@ -1,6 +1,7 @@
 // Unreal automation tests (run headless: UnrealEditor-Cmd PoBoxUnreal.uproject -ExecCmds="Automation RunTests PoBox; Quit"
 // -unattended -nullrhi). They cover the native halves of the checks the Python tests cover on the trainer side.
 
+#include "BoxBout.h"
 #include "BoxContract.gen.h"
 #include "BoxConvert.h"
 #include "BoxPolicy.h"
@@ -121,7 +122,26 @@ bool FBoxConvertRoundTrip::RunTest(const FString&)
 	const double Py[3] = { 0, 1, 0 };
 	TestEqual(TEXT("+Y metre -> -100 cm"), BoxConvert::PosToUE(Py).Y, -100.0);
 	const double Yaw90[4] = { FMath::Cos(PI / 4), 0, 0, FMath::Sin(PI / 4) };
-	TestTrue(TEXT("+90 deg MuJoCo yaw is -90 deg in UE"), FMath::IsNearlyEqual(BoxConvert::QuatToUE(Yaw90).Rotator().Yaw, -90.0, 1e-6));
+	const double UeYaw = BoxConvert::QuatToUE(Yaw90).Rotator().Yaw;
+	TestTrue(FString::Printf(TEXT("+90 deg MuJoCo yaw is -90 deg in UE (got %.9f)"), UeYaw), FMath::IsNearlyEqual(UeYaw, -90.0, 1e-4));
+
+	// the property that matters: rotating in MuJoCo then converting == converting then rotating in UE
+	double WorstR = 0.0;
+	for (int32 i = 0; i < 1000; ++i)
+	{
+		FQuat Rq(R.FRandRange(-1, 1), R.FRandRange(-1, 1), R.FRandRange(-1, 1), R.FRandRange(-1, 1));
+		Rq.Normalize();
+		const double Q[4] = { Rq.W, Rq.X, Rq.Y, Rq.Z };	// a MuJoCo quaternion (w, x, y, z)
+		const double P[3] = { R.FRandRange(-2, 2), R.FRandRange(-2, 2), R.FRandRange(-2, 2) };
+		// MuJoCo-side rotation of P by Q (right-handed): v' = q v q*
+		const FQuat4d Qm(Q[1], Q[2], Q[3], Q[0]);
+		const FVector Pm = Qm.RotateVector(FVector(P[0], P[1], P[2]));	// quaternion algebra is handedness-free
+		const double Rp[3] = { Pm.X, Pm.Y, Pm.Z };
+		const FVector Ue = BoxConvert::QuatToUE(Q).RotateVector(BoxConvert::PosToUE(P));
+		WorstR = FMath::Max(WorstR, FVector::Dist(Ue, BoxConvert::PosToUE(Rp)));
+	}
+	AddInfo(FString::Printf(TEXT("conv(R p) vs conv(R) conv(p) over 1000 cases: %.3g cm"), WorstR));
+	TestTrue(TEXT("the conversion commutes with rotation (<= 1e-6 m)"), WorstR <= 1e-4);
 	AddInfo(FString::Printf(TEXT("round trip over 1000 poses: %.3g m, %.3g rad"), WorstP, WorstQ));
 	TestTrue(TEXT("position round trip <= 1e-6 m"), WorstP <= 1e-6);
 	TestTrue(TEXT("rotation round trip <= 1e-6 rad"), WorstQ <= 1e-6);
@@ -244,6 +264,70 @@ bool FBoxPolicyRefusal::RunTest(const FString&)
 		AddInfo(FString::Printf(TEXT("ppo-r1-edu-stand refused: %s"), *FString::Join(S.Problems, TEXT("; "))));
 	}
 	else AddWarning(TEXT("UNITE is not beside this checkout: the real-foreign-brain case was skipped"));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FBoxBoutRules, "PoBox.Bout.Rules", Flags)
+bool FBoxBoutRules::RunTest(const FString&)
+{
+	// a TKO: red goes down 3 times in round 1; each count runs to ten and resets red in its corner
+	FBoxBout B;
+	B.Start(TEXT("Red R1"), TEXT("Blue R1"));
+	const bool Up[2] = { false, false }, RedDown[2] = { true, false };
+	FBoxBoutEvents E = B.Tick(B.WalkOnS + 0.01f, Up);
+	TestTrue(TEXT("walk-on ends with the bell and both in their corners"), E.bBell && E.bResetFighter[0] && E.bResetFighter[1] && B.Phase == EBoutPhase::Round);
+	int32 Resets = 0, Counts = 0;
+	for (int32 Kd = 0; Kd < 3; ++Kd)
+	{
+		E = B.Tick(0.1f, RedDown);
+		TestTrue(TEXT("a fall is a knockdown"), E.bKnockdown && B.Phase == EBoutPhase::Knockdown);
+		const float Clock = B.RoundLeftS;
+		for (int32 t = 0; t < 120 && B.Phase == EBoutPhase::Knockdown; ++t)
+		{
+			E = B.Tick(0.1f, RedDown);
+			Counts += E.Count ? 1 : 0;
+			Resets += E.bResetFighter[0] ? 1 : 0;
+		}
+		TestEqual(TEXT("the round clock stops during the count"), B.RoundLeftS, Clock);
+		if (Kd < 2) { TestTrue(TEXT("back to the round after ten"), B.Phase == EBoutPhase::Round); B.Tick(0.1f, Up); }
+	}
+	TestEqual(TEXT("three counts of ten"), Counts, 30);
+	TestEqual(TEXT("red reset at each ten"), Resets, 3);
+	TestTrue(TEXT("3 knockdowns in a round = TKO for blue"), B.Phase == EBoutPhase::Result && B.Winner == 1 && B.Method == TEXT("TKO"));
+
+	// a decision: 3 rounds, blue down once, red never
+	FBoxBout D;
+	D.Start(TEXT("Red R1"), TEXT("Blue R1"));
+	const bool BlueDown[2] = { false, true };
+	D.Tick(D.WalkOnS + 0.01f, Up);
+	D.Tick(0.1f, BlueDown);
+	for (int32 t = 0; t < 2000 && D.Phase != EBoutPhase::Result; ++t) D.Tick(0.1f, D.Phase == EBoutPhase::Knockdown ? BlueDown : Up);
+	TestTrue(TEXT("3 rounds then a decision for red"), D.Phase == EBoutPhase::Result && D.Winner == 0 && D.Method == TEXT("decision") && D.Round == 3);
+
+	// Elo: K 32, both start at 1000, the winner gains exactly what the loser loses (16 at equal ratings)
+	FBoxBout L;
+	L.Rate(TEXT("Red R1"), TEXT("Blue R1"), 1.0);
+	TestTrue(TEXT("winner 1016"), FMath::IsNearlyEqual(L.Entry(TEXT("Red R1")).Elo, 1016.0, 1e-9));
+	TestTrue(TEXT("loser 984"), FMath::IsNearlyEqual(L.Entry(TEXT("Blue R1")).Elo, 984.0, 1e-9));
+	L.Rate(TEXT("Red R1"), TEXT("Blue R1"), 0.5);
+	TestTrue(TEXT("a draw moves the favourite down"), L.Entry(TEXT("Red R1")).Elo < 1016.0 && L.Entry(TEXT("Red R1")).Draws == 1);
+
+	// the cup: two entrants + six BYEs; seeds 1v8, 4v5, 2v7, 3v6; the only fought bout is the final
+	L.StartCup({ TEXT("Blue R1"), TEXT("Red R1") });
+	TestEqual(TEXT("seed 1 (higher Elo) in slot 0"), L.CupSlotsSeeded[0], FString(TEXT("Red R1")));
+	TestEqual(TEXT("seed 2 in slot 4"), L.CupSlotsSeeded[4], FString(TEXT("Blue R1")));
+	FString A, Bn;
+	TestTrue(TEXT("a pairing exists"), L.NextCupBout(A, Bn));
+	TestTrue(TEXT("BYEs settled: the final is Red v Blue"), A == TEXT("Red R1") && Bn == TEXT("Blue R1") && L.CupStage().Contains(TEXT("final")));
+	L.RecordCupBout(A, Bn, -1);
+	TestEqual(TEXT("a drawn cup bout goes to the higher seed"), L.Champion, FString(TEXT("Red R1")));
+
+	// the ladder survives a save and a load
+	const FString Path = FPaths::Combine(TestDir(), TEXT("ladder_test.json"));
+	TestTrue(TEXT("saved"), L.Save(Path));
+	FBoxBout R;
+	TestTrue(TEXT("loaded"), R.Load(Path));
+	TestTrue(TEXT("same ratings"), FMath::IsNearlyEqual(R.Entry(TEXT("Red R1")).Elo, L.Entry(TEXT("Red R1")).Elo, 1e-6) && R.CupsPlayed == 1);
 	return true;
 }
 

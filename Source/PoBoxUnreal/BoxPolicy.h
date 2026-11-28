@@ -17,6 +17,11 @@ struct FBoxBrainStatus
 	FString Path;
 	FString Name;
 	FString Tier = TEXT("?");
+	FString Skill = TEXT("?");
+	/** The skill's command ranges from the card (vx, vy, wz: lo, hi); the runtime never commands outside them. */
+	float CmdLo[3] = { 0.f, 0.f, 0.f };
+	float CmdHi[3] = { 0.f, 0.f, 0.f };
+	bool bHasCmdRanges = false;
 	bool bLoaded = false;
 	bool bOwn = false;			// listed (by policy_sha256, app PoBoxUnreal) in this repo's agents/registry.json
 	bool bPortable = false;		// sidecar "portable"
@@ -62,6 +67,7 @@ public:
 	mutable std::atomic<uint64> InferenceCycles{ 0 };
 	mutable std::atomic<int32> InferenceCalls{ 0 };
 	mutable std::atomic<int32> NonFinite{ 0 };
+	mutable std::atomic<uint64> RunAllocs{ 0 };	// allocations inside RunSync (NNE + ONNX Runtime), counted when BoxAlloc is on
 
 private:
 	TSharedPtr<UE::NNE::IModelInstanceCPU> Net;

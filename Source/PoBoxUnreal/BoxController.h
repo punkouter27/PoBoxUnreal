@@ -63,6 +63,14 @@ struct FBoxFighter
 	std::atomic<double> PelvisZ{ 0.0 };
 	std::atomic<double> X{ 0.0 }, Y{ 0.0 }, Yaw{ 0.0 };
 	std::atomic<bool> bFallen{ false };
+
+	// contact events for sound (physics thread counts, game thread plays whatever is new)
+	std::atomic<int32> Footsteps{ 0 };		// a foot touching down
+	std::atomic<int32> Impacts{ 0 };		// a hard robot-robot contact
+	std::atomic<int32> Thuds{ 0 };			// a body (not a foot) hitting the canvas hard
+	std::atomic<float> LastImpactN{ 0.f };
+	uint8 FeetDown = 0;						// physics thread: bit 0 left, bit 1 right
+	double LastImpactT = -1.0, LastThudT = -1.0;
 };
 
 UCLASS(ClassGroup = (PoBox), meta = (BlueprintSpawnableComponent))
@@ -101,6 +109,16 @@ public:
 	void RequestPush(int32 i, const FVector& MjDeltaV);
 	void RequestReset(int32 i);
 	void SetMode(EBoxControlMode M) { Mode.store(M); }
+	/** Off during a bout: the referee counts a knockdown, then the bout resets the R1 at its corner. */
+	void SetAutoReset(bool b) { bAutoReset.store(b); }
+
+	// --- profiling (R34): ComputeAndApply cost on the physics thread, and allocations in it (BoxAlloc, -BoxSelfTest) ---
+	double GetTickUsAvg() const { const uint64 N = TickCount.load(); return N ? TickUsSum.load() / N : 0.0; }
+	double GetTickUsMax() const { return TickUsMax.load(); }
+	uint64 GetTickAllocsTotal() const { return TickAllocsTotal.load(); }
+	uint64 GetTickAllocsMax() const { return TickAllocsMax.load(); }
+	uint64 GetTicksMeasured() const { return TickCount.load(); }
+	bool IsCountingAllocs() const;
 
 	// --- read by /diag ---
 	const FBoxBrainStatus& GetBrainStatus() const { return Policy.GetStatus(); }
@@ -125,6 +143,7 @@ private:
 	bool BindFighter(const mjModel* m, FBoxFighter& F, FString& Report);
 	void ResetFighter(const mjModel* m, mjData* d, FBoxFighter& F);
 	void StepFighter(const mjModel* m, mjData* d, FBoxFighter& F, bool bPolicyTick);
+	void ScanContacts(const mjModel* m, const mjData* d);
 	FString ResolveBrainPath() const;
 
 	FBoxPolicy Policy;
@@ -138,4 +157,12 @@ private:
 	std::atomic<double> SimTime{ 0.0 };
 	std::atomic<EBoxControlMode> Mode{ EBoxControlMode::Policy };
 	double HomeZ = 0.7332;
+	std::atomic<bool> bAutoReset{ true };
+
+	// geom -> fighter (-1 = the ring) and foot side (0 none, 1 left, 2 right); built at bind, read-only after
+	TArray<int8> GeomOwner;
+	TArray<uint8> GeomFoot;
+
+	std::atomic<double> TickUsSum{ 0.0 }, TickUsMax{ 0.0 };
+	std::atomic<uint64> TickCount{ 0 }, TickAllocsTotal{ 0 }, TickAllocsMax{ 0 };
 };

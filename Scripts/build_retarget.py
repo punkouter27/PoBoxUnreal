@@ -1,13 +1,16 @@
 """Unreal Editor Python: the display retarget path for the R1 (UNREAL-HUMANOID.md §1, §3, §4, §8; R29-R31). Idempotent.
 
-    UnrealEditor-Cmd.exe PoBoxUnreal.uproject -run=pythonscript -script="<abs path>/Scripts/build_retarget.py" -unattended
+    UnrealEditor-Cmd.exe PoBoxUnreal.uproject -run=pythonscript -script="<abs path>/Scripts/build_retarget.py"
+    -unattended
 
 Creates under /Game/Creatures/unitree_r1_a5/:
   IKR_unitree_r1_a5_Sim             IK Rig on SK_unitree_r1_a5_Proxy, chains named after UNITE roles (§3)
   IKR_Mannequin                     IK Rig on the UE5 Mannequin (SKM_Manny_Simple), the same chain names
   RTG_unitree_r1_a5_to_Mannequin    one IK Retargeter, chains mapped by name (identical in every Po Unreal app)
-The proxy's bind pose is the R1 at contract.action.default (UNITE's stand keyframe), so it is the sim retarget pose (R31);
-the Mannequin's retarget pose is auto-aligned to it. Toe chains are omitted: the R1's toe roles are masked in the contract
+The proxy's bind pose is the R1 at contract.action.default (UNITE's stand keyframe), so it is the sim retarget pose
+(R31);
+the Mannequin's retarget pose is auto-aligned to it. Toe chains are omitted: the R1's toe roles are masked in the
+contract
 (a masked role leaves its chain at the retarget pose).
 """
 
@@ -20,7 +23,8 @@ ASSETS = unreal.EditorAssetLibrary
 tools = unreal.AssetToolsHelpers.get_asset_tools()
 unreal.AssetRegistryHelpers.get_asset_registry().scan_paths_synchronous(["/Game"], True)
 
-# chain -> (start, end, goal) on each side. Roles per chain from §3; MJCF bodies from creatures/unitree_r1_a5/role_map.json
+# chain -> (start, end, goal) on each side. Roles per chain from §3; MJCF bodies from
+# creatures/unitree_r1_a5/role_map.json
 SIM = {
     "Spine": ("waist_roll_link", "torso_link", None),
     "Head": ("head_pitch_link", "head_yaw_link", None),
@@ -50,10 +54,12 @@ def log(msg):
 
 
 def fresh(name, cls, factory):
+    # reuse the asset if it exists (create_asset over a just-deleted path returns None inside one editor session)
     path = f"{FOLDER}/{name}"
-    if ASSETS.does_asset_exist(path):
-        ASSETS.delete_asset(path)
-    return tools.create_asset(name, FOLDER, cls, factory)
+    asset = ASSETS.load_asset(path) if ASSETS.does_asset_exist(path) else tools.create_asset(name, FOLDER, cls, factory)
+    if asset is None:
+        raise RuntimeError(f"could not create or load {path}")
+    return asset
 
 
 def build_rig(name, mesh_path, chains):
@@ -63,6 +69,10 @@ def build_rig(name, mesh_path, chains):
     rig = fresh(name, unreal.IKRigDefinition, unreal.IKRigDefinitionFactory())
     c = unreal.IKRigController.get_controller(rig)
     c.set_skeletal_mesh(mesh)
+    for ch in list(c.get_retarget_chains()):  # start clean: the chain set is this script's, nothing else's
+        c.remove_retarget_chain(ch.chain_name)
+    for g in list(c.get_all_goals()):
+        c.remove_goal(g.get_editor_property("goal_name"))
     c.set_retarget_root("pelvis")
     for chain, (start, end, goal) in chains.items():
         goal_name = ""
@@ -92,7 +102,9 @@ for step, fn in (
     try:
         fn()
         log(f"retargeter: {step} ok")
-    except Exception as e:  # the 5.8 Python surface: report what did not apply, so /diag's "retargeting" flag is the truth
+    except (
+        Exception
+    ) as e:  # the 5.8 Python surface: report what did not apply, so /diag's "retargeting" flag is the truth
         log(f"retargeter: {step} FAILED: {e}")
 ASSETS.save_loaded_asset(rtg)
 log("done")

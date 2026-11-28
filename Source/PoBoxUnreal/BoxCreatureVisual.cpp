@@ -6,6 +6,7 @@
 #include "BoxProxyAnim.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Engine/SkeletalMesh.h"
+#include "Materials/MaterialInstanceDynamic.h"
 #include "EngineUtils.h"
 #include "PoBoxThirdParty.h"
 #include "PoBoxUnreal.h"
@@ -46,6 +47,23 @@ void ABoxCreatureVisual::BeginPlay()
 	{
 		Proxy->SetSkeletalMeshAsset(M);
 		Proxy->SetAnimInstanceClass(UBoxProxyAnimInstance::StaticClass());
+		// LOD1 (Scripts/build_proxy_lods.py, ~1/3 of Unitree's STL triangles, every bone kept): the broadcast cameras
+		// never come close enough to see LOD0's detail, and every shadow pass draws the R1 again (ProfileGPU 2026-11-28)
+		if (M->GetLODNum() > 1) Proxy->SetForcedLOD(2);
+		// corner colour on the accent parts (head, knees): a dynamic instance of M_R1_Tint (Scripts/build_materials.py)
+		UMaterialInterface* TintBase = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Creatures/unitree_r1_a5/M_R1_Tint.M_R1_Tint"));
+		const TArray<FName> Slots = Proxy->GetMaterialSlotNames();
+		for (int32 i = 0; TintBase && i < Proxy->GetNumMaterials(); ++i)
+		{
+			const UMaterialInterface* Mat = Proxy->GetMaterial(i);
+			const bool bAccent = (Mat && Mat->GetName().Contains(TEXT("Accent"))) || (Slots.IsValidIndex(i) && Slots[i].ToString().Contains(TEXT("Accent")));
+			if (!bAccent) continue;
+			UMaterialInstanceDynamic* Mid = UMaterialInstanceDynamic::Create(TintBase, this);
+			Mid->SetVectorParameterValue(TEXT("Tint"), GetCornerColor());
+			Proxy->SetMaterial(i, Mid);
+			++TintedSlots;
+		}
+		if (!TintBase) SetupReport += TEXT("tint material missing; ");
 	}
 	else SetupReport += TEXT("proxy mesh missing; ");
 	if (USkeletalMesh* D = DisplayMesh.LoadSynchronous())
@@ -180,6 +198,17 @@ void ABoxCreatureVisual::SetShowProxy(bool b) { Proxy->SetVisibility(b); }
 void ABoxCreatureVisual::SetShowDisplay(bool b) { Display->SetVisibility(b); }
 bool ABoxCreatureVisual::IsShowingProxy() const { return Proxy->IsVisible(); }
 bool ABoxCreatureVisual::IsShowingDisplay() const { return Display->IsVisible(); }
+FLinearColor ABoxCreatureVisual::GetCornerColor() const
+{
+	return FighterPrefix.StartsWith(TEXT("blue")) ? FLinearColor(0.05f, 0.25f, 1.0f) : FLinearColor(1.0f, 0.06f, 0.04f);
+}
+
+void ABoxCreatureVisual::GetFootIk(float& OutMaxCm, int32& OutOverCap, int32& OutFrames) const
+{
+	OutMaxCm = 0.f; OutOverCap = 0; OutFrames = 0;
+	if (const UBoxDisplayAnimInstance* I = Cast<UBoxDisplayAnimInstance>(Display->GetAnimInstance())) I->GetFootIk(OutMaxCm, OutOverCap, OutFrames);
+}
+
 bool ABoxCreatureVisual::IsDisplayRetargeting() const
 {
 	const UBoxDisplayAnimInstance* I = Cast<UBoxDisplayAnimInstance>(Display->GetAnimInstance());
