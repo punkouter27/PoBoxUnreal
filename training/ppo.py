@@ -236,6 +236,7 @@ def train(a) -> Path:
     run = {
         "run": a.run,
         "algorithm": "ppo",
+        "skill": contract.APP["skill"],
         "seed": a.seed,
         "env_steps": steps,
         "iterations": it,

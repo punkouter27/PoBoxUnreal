@@ -62,6 +62,8 @@ UVPY=(uv run --no-project --python 3.12 "${WITH[@]}" python)
 "${UVPY[@]}" training/contract.py --check || finish "failed: contract lock check (R26)" 1
 
 mapfile -t ARGS < <(md attributes/po-args)
+export POBOX_SKILL="$(md attributes/po-skill || echo footwork)"   # contract.py picks the skill (and its command ranges)
+echo "== skill $POBOX_SKILL"
 status training
 ( while sleep 300; do sync_out; done ) &
 if [ -n "$SMOKE" ]; then

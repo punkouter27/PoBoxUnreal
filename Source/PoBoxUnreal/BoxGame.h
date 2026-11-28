@@ -76,6 +76,7 @@ private:
 	void ToggleCamera() { bCamAuto = !bCamAuto; ManualIdleS = 0.0; NextCutS = 0.0; }
 	void Autopilot(int32 Me, int32 Other, float DeltaTime);
 	ABoxCreatureVisual* VisualOf(const TCHAR* Prefix) const;
+	void ClickHome();
 	void DismissHome() { bShowHome = false; bShowSettings = false; }
 	void ZoomIn() { Distance = FMath::Clamp(Distance - 40.f, 150.f, 1400.f); bCamAuto = false; ManualIdleS = 0.0; }
 	void ZoomOut() { Distance = FMath::Clamp(Distance + 40.f, 150.f, 1400.f); bCamAuto = false; ManualIdleS = 0.0; }

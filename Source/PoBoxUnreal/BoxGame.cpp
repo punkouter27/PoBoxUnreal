@@ -90,12 +90,10 @@ void ABoxPlayerController::SetupInputComponent()
 	Super::SetupInputComponent();
 	InputComponent->BindKey(EKeys::Tab, IE_Pressed, this, &ABoxPlayerController::ToggleDiag);
 	InputComponent->BindKey(EKeys::F1, IE_Pressed, this, &ABoxPlayerController::ToggleDiag);
-	InputComponent->BindKey(EKeys::LeftMouseButton, IE_Pressed, this, &ABoxPlayerController::Shove);
-	InputComponent->BindKey(EKeys::R, IE_Pressed, this, &ABoxPlayerController::Reset);
-	InputComponent->BindKey(EKeys::H, IE_Pressed, this, &ABoxPlayerController::ToggleHold);
+	// No robot input yet: both R1s run themselves. Only view keys (diag, camera, display) are bound.
+	InputComponent->BindKey(EKeys::LeftMouseButton, IE_Pressed, this, &ABoxPlayerController::ClickHome);
 	InputComponent->BindKey(EKeys::M, IE_Pressed, this, &ABoxPlayerController::ToggleDisplay);
 	InputComponent->BindKey(EKeys::P, IE_Pressed, this, &ABoxPlayerController::ToggleProxy);
-	InputComponent->BindKey(EKeys::B, IE_Pressed, this, &ABoxPlayerController::ToggleDemo);
 	InputComponent->BindKey(EKeys::C, IE_Pressed, this, &ABoxPlayerController::ToggleCamera);
 	InputComponent->BindKey(EKeys::Enter, IE_Pressed, this, &ABoxPlayerController::DismissHome);
 	InputComponent->BindKey(EKeys::Escape, IE_Pressed, this, &ABoxPlayerController::DismissHome);
@@ -123,18 +121,19 @@ FVector ABoxPlayerController::FighterUE(int32 i) const
 	return BoxConvert::PosToUE(P);
 }
 
+void ABoxPlayerController::ClickHome()
+{
+	if (!bShowHome) return;
+	// the gear (upper right) opens the settings card; anywhere else dismisses the home overlay
+	float X, Y; int32 W, H;
+	GetMousePosition(X, Y);
+	GetViewportSize(W, H);
+	if (X > W - 90 && Y < 90) { bShowSettings = !bShowSettings; return; }
+	DismissHome();
+}
+
 void ABoxPlayerController::Shove()
 {
-	if (bShowHome)
-	{
-		// the gear (upper right) opens the settings card; anywhere else dismisses the home overlay
-		float X, Y; int32 W, H;
-		GetMousePosition(X, Y);
-		GetViewportSize(W, H);
-		if (X > W - 90 && Y < 90) { bShowSettings = !bShowSettings; return; }
-		DismissHome();
-		return;
-	}
 	UBoxController* C = GetBoxController();
 	if (!C || !Camera.IsValid()) return;
 	FVector Dir = Camera->GetActorForwardVector();
@@ -205,23 +204,17 @@ void ABoxPlayerController::PlayerTick(float DeltaTime)
 		FrameRing[FrameRingN++ % 600] = (float)Ms;
 	}
 
-	// commands: camera-independent, robot-frame (heading frame, as the slot rule says); blue is always the autopilot
+	// commands: both R1s are self-driven (autopilot within the loaded brain's skill ranges); no user robot input yet
 	UBoxController* C = GetBoxController();
 	const int32 Red = Visual.IsValid() ? Visual->GetFighterIndex() : INDEX_NONE;
 	const int32 Blue = C ? C->FindFighter(TEXT("blue_")) : INDEX_NONE;
-	if (C && Blue != INDEX_NONE && Red != INDEX_NONE && !bSelfTest) Autopilot(Blue, Red, DeltaTime);
-	const bool bAnyKey = IsInputKeyDown(EKeys::W) || IsInputKeyDown(EKeys::A) || IsInputKeyDown(EKeys::S) || IsInputKeyDown(EKeys::D)
-		|| IsInputKeyDown(EKeys::Q) || IsInputKeyDown(EKeys::E);
-	IdleS = bAnyKey ? 0.0 : IdleS + DeltaTime;
-	if (C && Red != INDEX_NONE && Blue != INDEX_NONE && !bSelfTest && (bDemo || IdleS > 30.0)) Autopilot(Red, Blue, DeltaTime);
-	else if (C && Red != INDEX_NONE && !bSelfTest)
+	if (C && Blue != INDEX_NONE && Red != INDEX_NONE && !bSelfTest)
 	{
-		const float Vx = (IsInputKeyDown(EKeys::W) ? BoxContract::CmdVx[1] : 0.f) + (IsInputKeyDown(EKeys::S) ? BoxContract::CmdVx[0] : 0.f);
-		const float Vy = (IsInputKeyDown(EKeys::A) ? BoxContract::CmdVy[1] : 0.f) + (IsInputKeyDown(EKeys::D) ? BoxContract::CmdVy[0] : 0.f);
-		const float Wz = (IsInputKeyDown(EKeys::Q) ? BoxContract::CmdWz[1] : 0.f) + (IsInputKeyDown(EKeys::E) ? BoxContract::CmdWz[0] : 0.f);
-		C->SetCommand(Red, Vx, Vy, Wz);
-		if (bShowHome && (Vx != 0.f || Vy != 0.f || Wz != 0.f)) DismissHome();
+		Autopilot(Red, Blue, DeltaTime);
+		Autopilot(Blue, Red, DeltaTime);
 	}
+	// the home overlay steps aside by itself so the simulation is visible without a click
+	if (bShowHome && !bSelfTest && SessionS > 5.0) DismissHome();
 	TickBout(DeltaTime);
 	TickSounds();
 	UpdateCamera(DeltaTime);
@@ -636,7 +629,7 @@ void ABoxHUD::DrawDiag()
 
 void ABoxHUD::DrawControls()
 {
-	Text(TEXT("Red: WASD move  Q/E turn  click shove   R reset  H hold  B demo  C camera  M mannequin  Tab diag"), 24, Canvas->ClipY - 36,
+	Text(TEXT("Simulation: both R1s run themselves    C camera  M mannequin  P proxy  Tab diag"), 24, Canvas->ClipY - 36,
 		FLinearColor(0.85f, 0.85f, 0.9f, 0.85f), 0.8f);
 }
 

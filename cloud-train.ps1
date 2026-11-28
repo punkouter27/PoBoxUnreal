@@ -1,5 +1,5 @@
 # Trains PoBoxUnreal's footwork brain on a Google Cloud CPU Spot VM instead of this laptop (owner-approved cloud training).
-#   .\cloud-train.ps1 start [-Hours 24] [-Smoke] [-NoWait] [-Run <name>] <ppo.py arguments>
+#   .\cloud-train.ps1 start [-Hours 24] [-Skill footwork|stand] [-Smoke] [-NoWait] [-Run <name>] <ppo.py arguments>
 #       e.g. .\cloud-train.ps1 start -Hours 24 -Run footwork_r1_release --minutes 1380 --max-steps 200000000
 #   .\cloud-train.ps1 start -Resume <job> [-Hours 24]   continue an interrupted job from its checkpoint.pt
 #   .\cloud-train.ps1 status | logs <job> | pull [<job>] | stop <job>
@@ -15,6 +15,7 @@ param(
     [double]$Hours = 24,
     [string]$Run = '',
     [string]$Resume = '',
+    [ValidateSet('footwork', 'stand')][string]$Skill = 'footwork',
     [switch]$Smoke,
     [switch]$NoWait,
     [Parameter(ValueFromRemainingArguments)][string[]]$Rest = @()
@@ -69,7 +70,7 @@ switch ($Command) {
         $stamp = [datetime]::UtcNow.ToString('yyMMdd-HHmmss')
         if ($Resume) {
             $old = Json "$Jobs/$Resume/job.json"; if (-not $old) { throw "no job $Resume" }
-            $job = $Resume; $Run = $old.run; $args2 = @($old.args); $bundleSha = $old.bundle_sha256
+            $job = $Resume; $Run = $old.run; $args2 = @($old.args); $bundleSha = $old.bundle_sha256; if ($old.skill) { $Skill = $old.skill }
             if (-not $Smoke) { $Smoke = [bool]$old.smoke }
         } else {
             $job = "pbu-$stamp"; if (-not $Run) { $Run = "footwork_r1_cloud_$stamp" }; $args2 = @($Rest)
@@ -92,7 +93,7 @@ switch ($Command) {
             Remove-Item $stage -Recurse -Force; Remove-Item $tgz -Force
         }
         $vm = "pbu-train-$stamp"
-        $meta = "po-job=$job,po-bucket=$($Cfg.bucket),po-run=$Run" + $(if ($Smoke) { ',po-smoke=1' } else { '' })
+        $meta = "po-job=$job,po-bucket=$($Cfg.bucket),po-run=$Run,po-skill=$Skill" + $(if ($Smoke) { ',po-smoke=1' } else { '' })
         $argsFile = Join-Path $env:TEMP "$vm-args.txt"; [IO.File]::WriteAllText($argsFile, ($args2 -join "`n"))
         $files = "startup-script=$(Join-Path $Root 'cloud/startup.sh'),shutdown-script=$(Join-Path $Root 'cloud/shutdown.sh'),po-args=$argsFile"
         $made = $null
@@ -106,7 +107,7 @@ switch ($Command) {
         } }
         Remove-Item $argsFile -Force
         if (-not $made) { throw 'no zone had an 8-vCPU Spot VM (or the quota is used): see the messages above' }
-        $jobJson = [ordered]@{ job = $job; run = $Run; vm = $vm; zone = $made.zone; machine = $made.machine; args = $args2
+        $jobJson = [ordered]@{ job = $job; run = $Run; vm = $vm; zone = $made.zone; machine = $made.machine; args = $args2; skill = $Skill
             smoke = [bool]$Smoke; hours_cap = $Hours; bundle_sha256 = $bundleSha; started = [datetime]::UtcNow.ToString('o') } | ConvertTo-Json
         $jf = Join-Path $env:TEMP "$job.json"; [IO.File]::WriteAllText($jf, $jobJson)
         G storage cp $jf "$Jobs/$job/job.json" | Out-Null; Need 'writing job.json'; Remove-Item $jf

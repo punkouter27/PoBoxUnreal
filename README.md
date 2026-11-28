@@ -22,13 +22,13 @@ Open `PoBoxUnreal.uproject` in UE 5.8 (map `L_Ring`) and press Play, or run it a
 & "C:\Program Files\Epic Games\UE_5.8\Engine\Binaries\Win64\UnrealEditor.exe" PoBoxUnreal.uproject /Game/Project/Levels/L_Ring -game -windowed
 ```
 
+It is a pure simulation for now: both R1s drive themselves (autopilot commands inside the loaded brain's skill
+ranges; a `stand` brain is always commanded zero) and there is no robot input yet. The home overlay steps aside after
+5 s. The only keys are for viewing:
+
 | Input | Does |
 |---|---|
-| W/S, A/D, Q/E | red's forward, lateral and turn commands (the skill's command ranges) |
-| Left click | shove red (a velocity change of at most 0.8 m/s, the envelope's push) |
-| B | demo: both R1s on autopilot (also after 30 s without input) |
 | C | camera: automatic broadcast cuts (wide, ringside, two-shot every 6-10 s) or manual orbit (right-drag, wheel; auto again after 15 s) |
-| R / H | reset both to their corners / PD hold vs brain |
 | M / P | show the Mannequin display mesh (IK Retargeter) / the R1 sim proxy |
 | Tab or F1 | `/diag`: contract, brain, tier, `portable` and reasons, sim and policy rate, bind report |
 
