@@ -607,7 +607,9 @@ class GpuVecEnv:
         terms = torch.nan_to_num(terms, nan=0.0)
         terms = torch.where(nan.unsqueeze(-1), torch.zeros_like(terms), terms)
         terms[:, -1] = torch.where(nan, torch.full_like(terms[:, -1], w["fall"]), terms[:, -1])
-        obs = self._observe(q, dq, quat, wb).nan_to_num(0.0)
+        # +-inf too, not just NaN: torch's nan_to_num(0.0) leaves inf as +-3.4e38, which once drove the network's
+        # weights to NaN 94 minutes into a run (env.py already maps +-inf to 0)
+        obs = self._observe(q, dq, quat, wb).nan_to_num(0.0, posinf=0.0, neginf=0.0)
         reward = terms.sum(-1).clamp(-E.REWARD_CLIP, E.REWARD_CLIP).float()
         final = obs.clone()
         self.peak_torque_frac = peak

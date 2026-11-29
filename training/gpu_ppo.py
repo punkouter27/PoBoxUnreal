@@ -174,8 +174,13 @@ def train(a) -> Path:
                             g["lr"] = lr
                     opt.zero_grad()
                     loss.backward()
-                    nn.utils.clip_grad_norm_(list(actor.parameters()) + list(critic.parameters()), 0.5)
+                    gnorm = nn.utils.clip_grad_norm_(list(actor.parameters()) + list(critic.parameters()), 0.5)
+                    if not torch.isfinite(gnorm):  # a finite loss can still overflow in backward: never apply that
+                        opt.zero_grad()
+                        continue
                     opt.step()
+                    with torch.no_grad():  # exploration noise stays in a sane band (std 0.007 .. 2.7)
+                        actor.log_std.clamp_(-5.0, 1.0)
             t_learn = time.time() - ts
             steps += N * T
             wall = time.time() - t0
