@@ -61,6 +61,13 @@ def train(a) -> Path:
     opt = torch.optim.Adam(list(actor.parameters()) + list(critic.parameters()), lr=a.lr)
 
     steps, it, wall0 = 0, 0, 0.0
+    lr, best_ema, ema, best_info, full_iters = (
+        a.lr,
+        -1.0,
+        None,
+        None,
+        0,
+    )  # adaptive lr; best = highest rolling episode length
     ckpt = out / "checkpoint.pt"
     resumed = a.resume and ckpt.is_file()
     if resumed:
@@ -69,6 +76,9 @@ def train(a) -> Path:
         critic.load_state_dict(c["critic"])
         opt.load_state_dict(c["opt"])
         steps, it, wall0 = int(c["steps"]), int(c["it"]), float(c["wall_s"])
+        lr, best_ema = float(c.get("lr", a.lr)), float(c.get("best_ema", -1.0))
+        for g in opt.param_groups:
+            g["lr"] = lr
         print(f"resumed {ckpt}: iteration {it}, {steps:,} env steps, {wall0:.0f} s", flush=True)
 
     cols = ["iter", "env_steps", "wall_s", "mean_return", "mean_ep_len_s", "fall_rate"] + [
@@ -136,6 +146,7 @@ def train(a) -> Path:
             badv = (badv - badv.mean()) / (badv.std() + 1e-8)
             n = bo.shape[0]
             mb = n // a.minibatches
+            kls = []
             for _ in range(a.epochs):
                 perm = torch.randperm(n, device=dev)
                 for s in range(0, n - mb + 1, mb):
@@ -143,13 +154,24 @@ def train(a) -> Path:
                     mu = actor(bo[idx])
                     dist = torch.distributions.Normal(mu, actor.log_std.exp())
                     logp = dist.log_prob(ba[idx]).sum(-1)
-                    ratio = (logp - bl[idx]).exp()
+                    log_ratio = logp - bl[idx]
+                    ratio = log_ratio.exp()
                     pl = -torch.min(ratio * badv[idx], ratio.clamp(1 - a.clip, 1 + a.clip) * badv[idx]).mean()
                     vl = (critic(bo[idx]) - bret[idx]).pow(2).mean()
                     ent = dist.entropy().sum(-1).mean()
                     loss = pl + 0.5 * vl - a.entropy * ent
                     if not torch.isfinite(loss):  # never step on a poisoned batch (a diverged world)
                         continue
+                    if a.desired_kl > 0:  # adaptive lr (rsl_rl style): keep each update's step size near desired_kl
+                        with torch.no_grad():
+                            kl = float(((ratio - 1) - log_ratio).mean())
+                        kls.append(kl)
+                        if kl > 2.0 * a.desired_kl:
+                            lr = max(1e-5, lr / 1.5)
+                        elif 0.0 < kl < a.desired_kl / 2.0:
+                            lr = min(a.max_lr, lr * 1.5)
+                        for g in opt.param_groups:
+                            g["lr"] = lr
                     opt.zero_grad()
                     loss.backward()
                     nn.utils.clip_grad_norm_(list(actor.parameters()) + list(critic.parameters()), 0.5)
@@ -166,6 +188,29 @@ def train(a) -> Path:
                 + [f"{v:.6g}" for v in per_term]
             )
             f.flush()
+            # the best brain so far, judged only at full difficulty: a late collapse can never cost the run
+            if venv.difficulty >= 1.0 and n_fin:
+                full_iters += 1
+                ema = mean_len if ema is None else 0.9 * ema + 0.1 * mean_len
+                # warm-up: early on few episodes end, so the episode-length estimate runs high
+                if full_iters >= a.best_warmup and ema > best_ema and it % 5 == 0:
+                    best_ema = ema
+                    best_info = {
+                        "iteration": it,
+                        "env_steps": steps,
+                        "wall_s": round(wall, 1),
+                        "rolling_ep_len_s": round(ema, 3),
+                    }
+                    cpu = {k: v.detach().cpu() for k, v in actor.state_dict().items()}
+                    torch.save(
+                        {
+                            "actor": cpu,
+                            "critic": {k: v.detach().cpu() for k, v in critic.state_dict().items()},
+                            "hidden": HIDDEN,
+                            **best_info,
+                        },
+                        out / "best.pt",
+                    )
             if a.save_every and it % a.save_every == 0:  # atomic: a Spot preemption never leaves half a file
                 tmp = out / "checkpoint.pt.tmp"
                 torch.save(
@@ -177,6 +222,8 @@ def train(a) -> Path:
                         "it": it,
                         "wall_s": time.time() - t0,
                         "hidden": HIDDEN,
+                        "lr": lr,
+                        "best_ema": best_ema,
                     },
                     tmp,
                 )
@@ -191,14 +238,25 @@ def train(a) -> Path:
                 print(
                     f"it {it:5d} steps {steps:11,d} wall {wall:6.0f}s  {sps:8.0f} sps (sim {t_sim:.2f}s learn "
                     f"{t_learn:.2f}s)  ret {mean_ret:8.2f}  len {mean_len:5.2f}s  fall {fall_rate:.2f}  "
-                    f"std {actor.log_std.exp().mean():.3f}  difficulty {venv.difficulty:.2f}",
+                    f"std {actor.log_std.exp().mean():.3f}  difficulty {venv.difficulty:.2f}  lr {lr:.2e}  "
+                    f"kl {sum(kls) / max(1, len(kls)):.4f}",
                     flush=True,
                 )
     finally:
         f.close()
     wall = time.time() - t0
     cpu_state = lambda mod: {k: v.detach().cpu() for k, v in mod.state_dict().items()}  # noqa: E731
-    torch.save({"actor": cpu_state(actor), "critic": cpu_state(critic), "hidden": HIDDEN}, out / "policy.pt")
+    final = {"actor": cpu_state(actor), "critic": cpu_state(critic), "hidden": HIDDEN}
+    torch.save(final, out / "policy_final.pt")
+    selected = {"which": "final", "iteration": it, "env_steps": steps}
+    best_path = out / "best.pt"
+    if a.export_best and best_path.is_file():  # export.py reads policy.pt: make it the best brain, not the last
+        b = torch.load(best_path, map_location="cpu", weights_only=False)
+        torch.save({"actor": b["actor"], "critic": b["critic"], "hidden": HIDDEN}, out / "policy.pt")
+        selected = {"which": "best", **{k: b[k] for k in ("iteration", "env_steps", "wall_s", "rolling_ep_len_s")}}
+    else:
+        torch.save(final, out / "policy.pt")
+    print(f"policy.pt = {selected['which']} brain (iteration {selected['iteration']})", flush=True)
     run = {
         "run": a.run,
         "algorithm": "ppo",
@@ -226,6 +284,9 @@ def train(a) -> Path:
             "worlds": a.worlds,
             "robots_per_arena": 2,
             "env": G.GPU_NOTE,
+            "desired_kl": a.desired_kl,
+            "max_lr": a.max_lr,
+            "final_lr": lr,
             "curriculum": (
                 {
                     "kind": "linear envelope ramp from nominal (randomisation only; obs noise always full)",
@@ -240,6 +301,7 @@ def train(a) -> Path:
         "banner": contract.banner(iface, envl),
         "training_note": E.TRAINING_NOTE,
         "trainer": "training/gpu_ppo.py",
+        "selected_policy": selected,
     }
     (out / "run.json").write_text(json.dumps(run, indent=2) + "\n", encoding="utf-8")
     print(f"done: {steps:,} env steps in {wall:.0f} s -> {out}", flush=True)
@@ -270,6 +332,15 @@ def parser():
         type=float,
         default=0.0,
         help="ramp the randomisation from nominal to the full envelope over this many minutes (0 = full at once)",
+    )
+    ap.add_argument("--desired-kl", type=float, default=0.01, help="adaptive lr target KL per update (0 = fixed lr)")
+    ap.add_argument("--best-warmup", type=int, default=50, help="iterations at full difficulty before tracking best")
+    ap.add_argument("--max-lr", type=float, default=1e-3, help="ceiling for the adaptive lr")
+    ap.add_argument(
+        "--export-best",
+        action=argparse.BooleanOptionalAction,
+        default=True,
+        help="policy.pt = the best rolling-episode-length brain at full difficulty (the last one is policy_final.pt)",
     )
     ap.add_argument("--allow-long", action="store_true", help="allow > 15 minutes (owner-approved release training)")
     return ap
