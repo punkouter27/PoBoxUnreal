@@ -591,13 +591,17 @@ class GpuVecEnv:
             -1,
         )
         self.prev_action = a.float()  # the raw policy output (slot rule)
-        nan = ~torch.isfinite(self.qpos.view(W, -1)).all(-1).repeat_interleave(2)
+        qv = self.qvel.view(W, -1)
+        nan = (~torch.isfinite(self.qpos.view(W, -1)).all(-1) | ~torch.isfinite(qv).all(-1)
+               | (qv.nan_to_num(nan=1e9).abs().amax(-1) >= E.MAX_QVEL)).repeat_interleave(2)
         fallen = fallen | nan
         off = torch.maximum(x.abs(), y.abs()) > E.FIELD_LIMIT_M
         trunc = ((self.steps >= self.ep_steps) | off) & ~fallen
         terms = torch.nan_to_num(terms, nan=0.0)
+        terms = torch.where(nan.unsqueeze(-1), torch.zeros_like(terms), terms)
+        terms[:, -1] = torch.where(nan, torch.full_like(terms[:, -1], w["fall"]), terms[:, -1])
         obs = self._observe(q, dq, quat, wb).nan_to_num(0.0)
-        reward = terms.sum(-1).float()
+        reward = terms.sum(-1).clamp(-E.REWARD_CLIP, E.REWARD_CLIP).float()
         final = obs.clone()
         self.peak_torque_frac = peak
         done = fallen | trunc

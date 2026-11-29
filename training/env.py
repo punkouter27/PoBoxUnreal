@@ -38,6 +38,9 @@ from role_obs import RoleObs, projected_gravity
 EPISODE_S = 20.0
 RESET = {"roll_pitch_max_rad": 0.05, "joint_std_rad": 0.02, "base_pos_std_m": 0.01}  # checked <= envelope limits
 STAND_SHARE = 1.0 if contract.APP["skill"] == "stand" else 0.2  # share of command draws that are exactly zero
+MAX_QVEL = 200.0  # rad/s or m/s: beyond this the simulation has diverged
+REWARD_CLIP = 10.0  # per control step; a healthy step is about +-3
+
 FIELD_LIMIT_M = 9.0  # leaving the 20 m heightfield is a truncation
 SPAWN_GAP_M = (1.5, 3.0)  # the pair starts this far apart, facing each other
 RESPAWN_MIN_GAP_M = 1.2
@@ -506,7 +509,13 @@ class Arena:
             "fall": w["fall"] if fallen else 0.0,
         }
         r.prev_action = a
-        nan = not np.all(np.isfinite(d.qpos))
+        # a diverged simulation (non-finite state, or a velocity no robot can reach) ends the episode as a fall,
+        # and its reward is the fall penalty alone: unbounded squared-velocity terms once blew a cloud run to NaN
+        qv = d.qvel[r.v0 : r.v0 + r.nv]
+        nan = not (np.all(np.isfinite(d.qpos)) and np.all(np.isfinite(qv)) and float(np.max(np.abs(qv))) < MAX_QVEL)
+        if nan:
+            terms = {k: 0.0 for k in terms}
+            terms["fall"] = w["fall"]
         fallen = fallen or nan
         off_field = max(abs(x), abs(y)) > FIELD_LIMIT_M
         truncated = (r.steps >= self.ep_steps or off_field) and not fallen
@@ -520,7 +529,8 @@ class Arena:
             "nan": nan,
         }
         r.prev_limit = hard
-        return self.observe(r), float(sum(terms.values())), terms, bool(fallen), bool(truncated), info
+        reward = float(np.clip(sum(terms.values()), -REWARD_CLIP, REWARD_CLIP))
+        return np.nan_to_num(self.observe(r), nan=0.0, posinf=0.0, neginf=0.0), reward, terms, bool(fallen), bool(truncated), info
 
 
 # ---------------------------------------------------------------------------------------------- vectorised

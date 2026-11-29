@@ -178,6 +178,8 @@ def train(a) -> Path:
                     vl = (critic(bo[idx]) - bret[idx]).pow(2).mean()
                     ent = dist.entropy().sum(-1).mean()
                     loss = pl + 0.5 * vl - a.entropy * ent
+                    if not torch.isfinite(loss):  # never step on a poisoned batch (a diverged world)
+                        continue
                     opt.zero_grad()
                     loss.backward()
                     nn.utils.clip_grad_norm_(list(actor.parameters()) + list(critic.parameters()), 0.5)

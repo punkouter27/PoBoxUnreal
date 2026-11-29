@@ -49,6 +49,9 @@ and the cloud 8-vCPU VM. Cloud GPUs are blocked: the free trial got 0 GPUs and n
 | stand_r1_gpu10 | stand | 14.9M | 22.5 | slope 47.4 | peak torque 1.0 at payload_hi |
 | **stand_r1_gpu10b** | stand, 1,024 worlds, lr 5e-4 | 10.7M | **12.7** | slope 46.2 | torque ≤ 0.69, 0 joint limits (except slope 6.9/min), vel err 0 |
 
+| stand_r1_cloud12h (cloud CPU, 112 robots, horizon 32) | stand | 38.5M in 2.6 h | did not learn (episodes about 1.5 s throughout) | n/a | **failed**: a diverged sim gave −10¹² rewards, then NaN. Guards added 2026-11-29 (divergence = fall, reward clip ±10, non-finite updates skipped) |
+
+The likely reason it didn't learn: the CPU trainer's 3,584-step batches are too small; the GPU trainer's batches are about 49k steps.
 More learning updates per minute helped most: 4,096 worlds gave 76 PPO updates in 10 minutes, 1,024 gave more.
 
 **Next:**
