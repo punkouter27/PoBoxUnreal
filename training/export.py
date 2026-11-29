@@ -258,7 +258,44 @@ def main(argv=None) -> int:
             "pipeline, not the behaviour; never portable at this tier (R41).",
         }
     )
+    write_run_report(card_path)
     return code2
+
+
+def best_previous_card(card_path: Path) -> Path | None:
+    """The 'before' of the run report: the earlier brain of the same skill, trained on the same model, with the
+    fewest falls per minute at nominal."""
+    new = json.loads(card_path.read_text(encoding="utf-8"))
+    best, best_falls = None, float("inf")
+    for card in MODELS.glob("*/*.training.json"):
+        if card.resolve() == card_path.resolve():
+            continue
+        try:
+            c = json.loads(card.read_text(encoding="utf-8"))
+            falls = float(c["eval"]["corners"]["nominal"]["falls_per_min"])
+        except (OSError, ValueError, KeyError, TypeError):
+            continue
+        same = c.get("skill", {}).get("name") == new.get("skill", {}).get("name") and c.get(
+            "morphology_sha256"
+        ) == new.get("morphology_sha256")
+        if same and falls < best_falls:
+            best, best_falls = card, falls
+    return best
+
+
+def write_run_report(card_path: Path) -> None:
+    """R45: the plain-language before/after page for the site (UNITE's run_report.py, local only). A missing UNITE
+    checkout or a report error never fails the export."""
+    tool = unite_tool("run_report.py")
+    if not tool.is_file():
+        print("run report skipped: UNITE is not on this machine")
+        return
+    args = [str(tool), str(card_path)]
+    before = best_previous_card(card_path)
+    if before is not None:
+        args += ["--before", str(before)]
+    code, text = run_tool(args)
+    print(text if code == 0 else f"run report failed (the export itself is fine): {text}")
 
 
 if __name__ == "__main__":
