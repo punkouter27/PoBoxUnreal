@@ -174,6 +174,7 @@ class GpuVecEnv:
         self.dev = torch.device(device)
         self.gen = torch.Generator(device=self.dev).manual_seed(seed)
         self.randomise, self.obs_noise = randomise, obs_noise
+        self.difficulty = 1.0  # gpu_ppo.py --curriculum-minutes ramps this 0 -> 1; obs noise always stays full
         self.R = E.ranges(envl)
         self.noise = E.obs_noise_std(envl)
         rew = envl["reward"]
@@ -293,6 +294,9 @@ class GpuVecEnv:
     def _param(self, key, nominal, *shape):
         if self.randomise:
             lo, hi = self.R[key]
+            d = self.difficulty  # curriculum: the envelope range shrunk toward nominal (1.0 = the full envelope)
+            if d < 1.0:
+                lo, hi = nominal + d * (lo - nominal), nominal + d * (hi - nominal)
             return self._u(lo, hi, *shape)
         return torch.full(shape, float(nominal), device=self.dev)
 
@@ -592,8 +596,11 @@ class GpuVecEnv:
         )
         self.prev_action = a.float()  # the raw policy output (slot rule)
         qv = self.qvel.view(W, -1)
-        nan = (~torch.isfinite(self.qpos.view(W, -1)).all(-1) | ~torch.isfinite(qv).all(-1)
-               | (qv.nan_to_num(nan=1e9).abs().amax(-1) >= E.MAX_QVEL)).repeat_interleave(2)
+        nan = (
+            ~torch.isfinite(self.qpos.view(W, -1)).all(-1)
+            | ~torch.isfinite(qv).all(-1)
+            | (qv.nan_to_num(nan=1e9).abs().amax(-1) >= E.MAX_QVEL)
+        ).repeat_interleave(2)
         fallen = fallen | nan
         off = torch.maximum(x.abs(), y.abs()) > E.FIELD_LIMIT_M
         trunc = ((self.steps >= self.ep_steps) | off) & ~fallen

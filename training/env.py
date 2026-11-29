@@ -530,7 +530,8 @@ class Arena:
         }
         r.prev_limit = hard
         reward = float(np.clip(sum(terms.values()), -REWARD_CLIP, REWARD_CLIP))
-        return np.nan_to_num(self.observe(r), nan=0.0, posinf=0.0, neginf=0.0), reward, terms, bool(fallen), bool(truncated), info
+        obs = np.nan_to_num(self.observe(r), nan=0.0, posinf=0.0, neginf=0.0)
+        return obs, reward, terms, bool(fallen), bool(truncated), info
 
 
 # ---------------------------------------------------------------------------------------------- vectorised

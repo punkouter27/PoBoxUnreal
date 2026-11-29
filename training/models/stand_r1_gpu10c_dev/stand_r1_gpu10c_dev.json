@@ -1,0 +1,74 @@
+{
+  "policy_name": "stand_r1_gpu10c_dev",
+  "creature": "unitree_r1_a5",
+  "n_obs": 131,
+  "n_action": 28,
+  "opset": 17,
+  "input": "obs[1, 131]",
+  "output": "action[1, 28]",
+  "interface_sha256": "94377ebae772ff6ce29d36bfbd90a71c86ffaba5cbc88a2639ac0bf3332650e9",
+  "interface_sha256_16": "94377ebae772ff6c",
+  "morphology_sha256": "b49bb36630232e25eebfd43e76bfb3f81b9d738fbd7f0bc7e48e4eb105a13ca3",
+  "physics_sha256": "7072afd507e5c21da2ac81a72a2bf7fba5bd8f3b9130ae23f14c0c9b58df9c4a",
+  "policy_sha256": "b2a6f41271726ce33720d0d87d7b906d58c43d25b5dc3cecdf96b85cc1f33506",
+  "mujoco": "4.0.0",
+  "contract_path": "PoPunkouterSoftware/docs/unite/creatures/unitree_r1_a5/contract.json",
+  "status": "conforming",
+  "training_card": "stand_r1_gpu10c_dev.training.json",
+  "training_card_sha256": "ecee0c2659c7225f2adf659be7a1049beeafd24ca47e410dee9c59bff297b046",
+  "envelope_version": 2,
+  "envelope_sha256_16": "613d2fecdf1ddd59",
+  "tier": "dev",
+  "skill": "stand",
+  "portable": false,
+  "not_portable_reasons": [
+    "tier dev is never portable; retrain at release (>= 10,000,000 steps)",
+    "eval nominal: falls_per_min 38.885 > 1.0",
+    "eval nominal: peak_torque_frac 1.0 > 0.9 of the actuator limit",
+    "eval friction_lo: falls_per_min 40.241 > 1.0",
+    "eval friction_lo: peak_torque_frac 1.0 > 0.9 of the actuator limit",
+    "eval friction_hi: falls_per_min 38.86 > 1.0",
+    "eval friction_hi: peak_torque_frac 1.0 > 0.9 of the actuator limit",
+    "eval payload_hi: falls_per_min 41.096 > 1.0",
+    "eval motor_weak: falls_per_min 38.885 > 1.0",
+    "eval latency_max: falls_per_min 39.761 > 1.0",
+    "eval latency_max: peak_torque_frac 0.9196 > 0.9 of the actuator limit",
+    "eval push: falls_per_min 38.885 > 1.0",
+    "eval push: peak_torque_frac 1.0 > 0.9 of the actuator limit",
+    "eval slope: falls_per_min 45.907 > 1.0",
+    "eval slope: joint_limit_hits_per_min 4.591 > 0.0",
+    "eval rough: falls_per_min 41.696 > 1.0",
+    "eval rough: peak_torque_frac 1.0 > 0.9 of the actuator limit",
+    "eval sensor_noise: falls_per_min 36.254 > 1.0",
+    "eval sensor_noise: peak_torque_frac 1.0 > 0.9 of the actuator limit"
+  ],
+  "robot_ready": false,
+  "not_robot_ready_reasons": [
+    "tier 'dev' is not 'robot'; a physical robot needs tier robot (R43)",
+    "not portable, so not robot-ready"
+  ],
+  "ort_vs_torch_max_abs_diff": 9.5367431640625e-07,
+  "app": "PoBoxUnreal",
+  "training_provenance": {
+    "run": "stand_r1_gpu10c",
+    "env_steps": 12779520,
+    "wall_s": 600.3,
+    "hardware": "WIN-C2ANEVBHN6Q NVIDIA GeForce RTX 5070 Ti Laptop GPU (MuJoCo Warp 4.0.0 on MuJoCo 4.0.0, torch 2.14.1+cu130)",
+    "trainer": "training/ppo.py"
+  },
+  "command_ranges": {
+    "vx": [
+      0.0,
+      0.0
+    ],
+    "vy": [
+      0.0,
+      0.0
+    ],
+    "wz": [
+      0.0,
+      0.0
+    ]
+  },
+  "gait_period_s": 0.8
+}

@@ -87,6 +87,23 @@
       "robot_ready": false,
       "training_note": "trained as two R1s sharing a ring, shared policy, opponent not observed",
       "note": "first-attempt dev brain (10,715,136 steps, 601 s CPU): proves the pipeline, not the behaviour; never portable at this tier (R41)."
+    },
+    {
+      "name": "stand_r1_gpu10c_dev",
+      "path": "training/models/stand_r1_gpu10c_dev/stand_r1_gpu10c_dev.onnx",
+      "app": "PoBoxUnreal",
+      "creature": "unitree_r1_a5",
+      "skill": "stand",
+      "tier": "dev",
+      "n_obs": 131,
+      "n_action": 28,
+      "interface_sha256_16": "94377ebae772ff6c",
+      "policy_sha256": "b2a6f41271726ce33720d0d87d7b906d58c43d25b5dc3cecdf96b85cc1f33506",
+      "status": "dev",
+      "portable": false,
+      "robot_ready": false,
+      "training_note": "trained as two R1s sharing a ring, shared policy, opponent not observed",
+      "note": "first-attempt dev brain (12,779,520 steps, 600 s CPU): proves the pipeline, not the behaviour; never portable at this tier (R41)."
     }
   ]
 }

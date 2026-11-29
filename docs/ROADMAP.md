@@ -48,6 +48,7 @@ and the cloud 8-vCPU VM. Cloud GPUs are blocked: the free trial got 0 GPUs and n
 | footwork_r1_gpu10 | footwork | 25.4M | about 55 | about 59 | joint limits about 200/min |
 | stand_r1_gpu10 | stand | 14.9M | 22.5 | slope 47.4 | peak torque 1.0 at payload_hi |
 | **stand_r1_gpu10b** | stand, 1,024 worlds, lr 5e-4 | 10.7M | **12.7** | slope 46.2 | torque ≤ 0.69, 0 joint limits (except slope 6.9/min), vel err 0 |
+| stand_r1_gpu10c (after the divergence guards, same settings as 10b) | stand | 12.8M | 38.9 | slope 45.9 | peak torque 1.0; the guards never tripped (peak joint speed 21 rad/s) and 10b re-scores identically, so this is run-to-run noise |
 
 | stand_r1_cloud12h (cloud CPU, 112 robots, horizon 32) | stand | 38.5M in 2.6 h | did not learn (episodes about 1.5 s throughout) | n/a | **failed**: a diverged sim gave −10¹² rewards, then NaN. Guards added 2026-11-29 (divergence = fall, reward clip ±10, non-finite updates skipped) |
 

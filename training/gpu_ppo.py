@@ -92,6 +92,8 @@ def train(a) -> Path:
     try:
         while time.time() < deadline and steps < a.max_steps:
             it += 1
+            if a.curriculum_minutes > 0:  # cumulative wall clock, so a resumed run never restarts easy
+                venv.difficulty = min(1.0, (time.time() - t0) / (60.0 * a.curriculum_minutes))
             term_sum = torch.zeros(len(E.CORE_TERMS), device=dev)
             fin_ret, fin_fall, n_fin = 0.0, 0.0, 0
             t_sim = 0.0
@@ -189,7 +191,7 @@ def train(a) -> Path:
                 print(
                     f"it {it:5d} steps {steps:11,d} wall {wall:6.0f}s  {sps:8.0f} sps (sim {t_sim:.2f}s learn "
                     f"{t_learn:.2f}s)  ret {mean_ret:8.2f}  len {mean_len:5.2f}s  fall {fall_rate:.2f}  "
-                    f"std {actor.log_std.exp().mean():.3f}",
+                    f"std {actor.log_std.exp().mean():.3f}  difficulty {venv.difficulty:.2f}",
                     flush=True,
                 )
     finally:
@@ -224,6 +226,15 @@ def train(a) -> Path:
             "worlds": a.worlds,
             "robots_per_arena": 2,
             "env": G.GPU_NOTE,
+            "curriculum": (
+                {
+                    "kind": "linear envelope ramp from nominal (randomisation only; obs noise always full)",
+                    "minutes": a.curriculum_minutes,
+                    "final_difficulty": venv.difficulty,
+                }
+                if a.curriculum_minutes > 0
+                else None
+            ),
         },
         "network": {"kind": "mlp", "export": "deterministic_mean", "hidden": HIDDEN, "activation": "elu"},
         "banner": contract.banner(iface, envl),
@@ -254,6 +265,12 @@ def parser():
     ap.add_argument("--log-every", type=int, default=5)
     ap.add_argument("--save-every", type=int, default=25, help="iterations between checkpoint.pt saves (0 = never)")
     ap.add_argument("--resume", action="store_true", help="continue from runs/<run>/checkpoint.pt if it exists")
+    ap.add_argument(
+        "--curriculum-minutes",
+        type=float,
+        default=0.0,
+        help="ramp the randomisation from nominal to the full envelope over this many minutes (0 = full at once)",
+    )
     ap.add_argument("--allow-long", action="store_true", help="allow > 15 minutes (owner-approved release training)")
     return ap
 
