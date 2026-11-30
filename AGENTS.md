@@ -28,6 +28,7 @@ uv @py tools/fingerprint.py --check      # the scene numbers Unreal writes back 
 uv @py tools/duel_scene.py               # stage the two-R1 MJCF for URLab under Saved/
 powershell -File Scripts/verify_all.ps1             # every Python-side check
 powershell -File Scripts/verify_all.ps1 -Unreal     # + editor build, automation tests, the in-game self-test
+powershell -File Scripts/accept_brain.ps1 -Brain <x.onnx>  # does this app load that brain unchanged? one JSON verdict line
 ```
 
 ---
@@ -97,3 +98,11 @@ creature contract — stop and report instead.
 - **Host contacts win**: every ring geom is `priority 2, condim 3`, which beats the creature's `priority 1, condim 6`,
   so world contacts are inside the envelope's `condim [3]` (`world.json`). Robot-robot contacts stay the creature's own.
 - **PoBox's eight boxers have no UNITE contract** (21-joint rigs). They are reported (R28), not invented.
+
+## Reinforcement-learning training uses UNITE
+
+Owner direction (2026-11-30): every Po RL repo ends up fully on UNITE, the framework at
+`../PoPunkouterSoftware/docs/unite` (`RULES.md`). This repo is built on it already and is the reference the others
+move toward, so it keeps no legacy training path: every run trains a UNITE creature against the shared interface and
+real-Earth envelope, `training/contract.py --check` passes before training, and a brain is called portable only after
+export, the 10-corner envelope eval and the shared brain store (`RULES.md` R40, R41, R44).
