@@ -1,6 +1,6 @@
 """Convert UNITE's golden_role_obs.npz (unitree_r1_a5) into JSON for the C++ parity test.
 
-    uv run --no-project --python 3.12 --with mujoco==4.0.0 --with numpy python training/golden_export.py
+    uv run --no-project --python 3.12 --with mujoco==4.0.0 --with numpy python tools/golden_export.py
 
 Writes Saved/PoBox/golden_unitree_r1_a5.json (Saved/ is untracked: this is derived data, not a copy in the repo).
 """

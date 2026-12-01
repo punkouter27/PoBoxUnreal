@@ -13,7 +13,6 @@ $UeRoot = if ($env:UE_ROOT) { $env:UE_ROOT } else { "C:\Program Files\Epic Games
 $U = Join-Path $Root "..\PoPunkouterSoftware\docs\unite\tools"
 $Py = @("run", "--no-project", "--python", "3.12", "--with", "mujoco==4.0.0", "--with", "numpy", "--with", "torch",
         "--with", "onnx", "--with", "onnxruntime", "--with", "pytest", "--with", "ruff==0.17.6", "--with", "pyyaml", "python")
-$Onnx = Join-Path $Root "training\models\footwork_r1_smoke\footwork_r1_smoke.onnx"
 $Results = @()
 
 function Step($Name, $Block) {
@@ -28,7 +27,7 @@ function Step($Name, $Block) {
 Push-Location $Root
 try {
     Step "Lint and format" { & uv @Py -m ruff check . ; if ($LASTEXITCODE -eq 0) { & uv @Py -m ruff format --check . } }
-    Step "Contract lock + generated header (R1, R5)" { & uv @Py training/contract.py --check }
+    Step "Contract lock + generated header (R1, R5)" { & uv @Py tools/contract.py --check }
     Step "Scene fingerprint for URLab (R15)" { & uv @Py tools/fingerprint.py --check }
     Step "World inside the envelope (R37)" { & uv @Py "$U\check_training.py" world world.json }
     # exit 0 = CARD OK, PORTABLE; 3 = CARD OK, NOT PORTABLE (valid, own app only: expected below tier release); 1 = broken
@@ -51,7 +50,7 @@ try {
         foreach ($o in $current) { & uv @Py "$U\verify_policy.py" $o --creature unitree_r1_a5 --verify-sidecar; if ($LASTEXITCODE) { $bad++ } }
         $global:LASTEXITCODE = $bad
     }
-    Step "Python tests (golden parity, lock, env, world, R23/R39)" { & uv @Py -m pytest -q }
+    Step "Python tests (lock, header, world, R23/R39 inventory)" { & uv @Py -m pytest -q }
     Step "Stage the two-R1 MJCF for URLab" { & uv @Py tools/duel_scene.py }
 
     if ($Unreal) {
@@ -60,6 +59,8 @@ try {
             & (Join-Path $UeRoot "Engine\Build\BatchFiles\Build.bat") PoBoxUnrealEditor Win64 Development "-Project=$proj" -WaitMutex -NoHotReloadFromIDE |
                 Select-String "Result:"
         }
+        # the C++ golden-parity test reads UNITE's golden_role_obs.npz as JSON from Saved/ (derived, never tracked)
+        Step "Golden JSON for the C++ parity test (UNITE golden_role_obs.npz)" { & uv @Py tools/golden_export.py }
         Step "Automation tests (conversion, SHA-256, golden parity, refusal)" {
             & (Join-Path $UeRoot "Engine\Binaries\Win64\UnrealEditor-Cmd.exe") $proj -ExecCmds="Automation RunTests PoBox; Quit" `
                 -unattended -nullrhi -nosplash -nosound -stdout | Select-String "Test Completed|round trip|golden states|refused:"

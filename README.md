@@ -2,7 +2,7 @@
 
 PoBox, the physics boxing simulator, rebuilt in Unreal Engine 5.8 on UNITE. Two Unitree R1 A5 robots share a
 pro boxing ring. MuJoCo 4.0.0 (through the URLab plugin) simulates them. One ONNX brain, running on NNE's ONNX Runtime
-CPU backend at 50 Hz, drives both. Every brain this app trains uses the universal 131-observation / 28-action UNITE
+CPU backend at 50 Hz, drives both. Every brain this app runs uses the universal 131-observation / 28-action UNITE
 interface, so it can move to any Po Unreal app, to PoRobotTrain and, through PoRobotTrain's deploy gate, to the
 physical R1.
 
@@ -45,11 +45,11 @@ Run against another brain with `-BoxBrain=<path to .onnx>`. A brain from another
 
 ```
 UNITE (../PoPunkouterSoftware/docs/unite, read only)      this repo
-  creatures/unitree_r1_a5/contract.json  ──pin──►  contracts.lock.json ──► training/contract.py ──► BoxContract.gen.h
-  creature.xml ──R3 mount──► training/assets/ring.xml ──► tools/fingerprint.py ──► Content/Data/ring_fingerprint.json
+  creatures/unitree_r1_a5/contract.json  ──pin──►  contracts.lock.json ──► tools/contract.py ──► BoxContract.gen.h
+  creature.xml ──R3 mount──► data/assets/ring.xml ──► tools/fingerprint.py ──► Content/Data/ring_fingerprint.json
                              tools/duel_scene.py (red_ + blue_) ──► Saved/PoBox/mjcf ──URLab import──► L_Ring
-  training-envelope.json ──► training/env.py (2 R1s/arena, all R37) ──► ppo.py ──► eval.py ──► export.py
-                                 └─► training/models/<brain>/{.onnx, .json sidecar, .training.json card, train_log.csv}
+  training-envelope.json ──► tasks/poboxunreal/env.py (2 R1s/arena, all R37) ──► ppo.py ──► eval.py ──► export.py
+                                 └─► data/models/<brain>/{.onnx, .json sidecar, .training.json card, train_log.csv}
 Unreal: URLab steps MuJoCo ──► UBoxController (R15 write-back, 131 obs, NNE, 10 ms delay line) ──► d->ctrl
         snapshot xpos/xquat ──► BoxConvert (one conversion) ──► SK_unitree_r1_a5_Proxy ──► RTG ──► Mannequin
 ```
@@ -57,7 +57,7 @@ Unreal: URLab steps MuJoCo ──► UBoxController (R15 write-back, 131 obs, NN
 ## Check it
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File Scripts\verify_all.ps1 -Unreal   # every check (12)
+powershell -ExecutionPolicy Bypass -File Scripts\verify_all.ps1 -Unreal   # every check (14)
 powershell -ExecutionPolicy Bypass -File Scripts\screenshots.ps1 -Feature <name>   # engine-render screenshots
 ```
 
@@ -70,23 +70,19 @@ powershell -File Scripts\setup_urlab.ps1                      # vendor URLab (ef
 #   import_art.py, build_retarget.py, build_ring.py (after tools/duel_scene.py)
 ```
 
-Training (≤ 15 min locally; anything longer, or on GCP, needs the owner's OK):
+Training does not happen in this repo (owner decision, 2026-12-01). Every model and behaviour is trained centrally
+with UNITE. The PoBoxUnreal task (env, CPU/GPU PPO, eval, export, cloud launcher and benchmark kit) lives in
+`../PoPunkouterSoftware/docs/unite/tasks/poboxunreal/`; its README says how to run it. It reads this repo by path:
+`contracts.lock.json`, `world.json`, the generated header and `data/assets/`. Exported brains come back to
+`data/models/<brain>/` with an `agents/registry.json` entry, or arrive through the shared brain store (R44). This app
+only loads them:
 
 ```powershell
-uv run --no-project --python 3.12 --with mujoco==4.0.0 --with numpy --with torch --with onnx --with onnxruntime python training/ppo.py --help
+powershell -File Scripts\accept_brain.ps1 -Brain <x.onnx>   # does this app load that brain unchanged?
 ```
 
-Cloud training (owner-approved; project `po-rl-training-7106`, CPU Spot VMs, the VM deletes itself when done):
-
-```powershell
-.\cloud-train.ps1 start -Hours 24 -Run footwork_r1_release --minutes 1380 --max-steps 300000000 --workers 7 --arenas-per-worker 16
-.\cloud-train.ps1 status        # jobs, state, hours, approximate cost
-.\cloud-train.ps1 logs <job>    # the end of the training log (synced every 5 minutes)
-.\cloud-train.ps1 pull <job>    # bring the run home to training/runs/<run>/ (then: training/export.py --run <run>)
-.\cloud-train.ps1 start -Resume <job>   # continue a Spot VM that Google took back, from its checkpoint.pt
-```
-
-The project's quota is 12 vCPUs and 0 GPUs, so jobs run on 8-vCPU VMs (about 3,500 steps/s, roughly half this laptop).
+Runtime data lives in `data/`: `data/assets/` holds the ring MJCF, and `data/models/` holds the brains the registry
+lists. The Python helpers the runtime and CI need are in `tools/`.
 
 See [AGENTS.md](AGENTS.md) (rules), [docs/PRD.md](docs/PRD.md) (requirements) and
 [docs/ROADMAP.md](docs/ROADMAP.md) (what comes next). Third-party content: URLab (vendored), UE5 Mannequin (Epic, engine

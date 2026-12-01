@@ -1,7 +1,7 @@
 [project]
 name = "poboxunreal"
 version = "0.1.0"
-description = "PoBoxUnreal: training pipeline, checks and tests (the Unreal project builds with UnrealBuildTool)"
+description = "PoBoxUnreal: runtime tools, checks and tests (the Unreal project builds with UnrealBuildTool; training lives in PoPunkouterSoftware/docs/unite/tasks/poboxunreal)"
 requires-python = ">=3.12"
 
 [dependency-groups]
@@ -11,23 +11,18 @@ dev = ["pytest==9.2.0", "ruff==0.17.6", "mujoco==4.0.0", "numpy==2.5.5", "onnx==
 [tool.ruff]
 line-length = 120
 target-version = "py312"
-extend-exclude = ["Plugins", "Saved", "Intermediate", "Binaries", "DerivedDataCache", "training/runs", "training/.venv"]
+extend-exclude = ["Plugins", "Saved", "Intermediate", "Binaries", "DerivedDataCache", "training"]  # training/: untracked local leftovers of the old in-repo pipeline
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "UP", "B"]
 ignore = ["B905"]
 
-[tool.ruff.lint.per-file-ignores]
-# benchmark/core.py and page.html are the fleet's identical copies of PoHillKing's reference kit: never edited here
-"benchmark/core.py" = ["E501"]
-
 [tool.ruff.lint.isort]
-known-first-party = ["contract", "role_obs", "env", "eval", "ppo", "export", "policy_guard", "golden_export", "core"]
+known-first-party = ["contract", "policy_guard", "golden_export"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["training"]
+pythonpath = ["tools"]
 markers = [
     "unite: needs the local UNITE checkout (PoPunkouterSoftware/docs/unite); skipped when it is absent (CI)",
-    "slow: steps the MuJoCo arena for a while",
 ]

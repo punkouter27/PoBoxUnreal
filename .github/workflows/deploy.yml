@@ -42,7 +42,7 @@ jobs:
         run: ruff format --check .
 
       - name: Contract lock and generated header (lock-only without UNITE)
-        run: python training/contract.py --check
+        run: python tools/contract.py --check
 
       - name: Every .onnx has its sidecar, card and log (R23, R39)
         run: python -m pytest -q tests

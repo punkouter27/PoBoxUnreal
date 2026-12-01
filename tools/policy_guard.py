@@ -2,7 +2,7 @@
 a sidecar interface hash that matches the lock, a policy_sha256 that matches the file, and an entry in
 agents/registry.json. Used by tests/test_policies.py (CI) and runnable on its own:
 
-    python training/policy_guard.py            # exit 1 if any .onnx breaks the rule
+    python tools/policy_guard.py            # exit 1 if any .onnx breaks the rule
 """
 
 from __future__ import annotations

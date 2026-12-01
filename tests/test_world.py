@@ -1,4 +1,4 @@
-"""R18/R37: world.json is inside the envelope and records the contact block training/assets/ring.xml compiles to."""
+"""R18/R37: world.json is inside the envelope and records the contact block data/assets/ring.xml compiles to."""
 
 import json
 import subprocess
@@ -11,7 +11,7 @@ import pytest
 import contract
 
 WORLD = json.loads(contract.WORLD_PATH.read_text(encoding="utf-8"))
-ASSETS = contract.ROOT / "training" / "assets"
+ASSETS = contract.ROOT / "data" / "assets"
 
 
 def test_world_json_fields():

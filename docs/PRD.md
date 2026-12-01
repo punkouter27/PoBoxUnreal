@@ -9,7 +9,7 @@ and UNITE disagree, UNITE wins.
 > - Each robot observes only its own 131 floats: the opponent is part of the physical world (contacts, like the
 >   envelope's pushes), not an input. So the brain stays 131-only and can still earn `portable` and, later, `robot`.
 > - The two-creature scene is built with `MjSpec.attach` (prefixes), the spec-level form of the R3 mount, because an
->   MJCF `<include>` cannot mount the same creature twice. `training/assets/ring.xml` stays the literal R3 mount.
+>   MJCF `<include>` cannot mount the same creature twice. `data/assets/ring.xml` stays the literal R3 mount.
 > - Robot-robot contacts keep the creature's own `condim 6`; `world_limits` govern world contacts, which are `condim 3`.
 > - In Unreal the player steers red; blue's autopilot closes in and circles (B: both on autopilot).
 
@@ -134,7 +134,8 @@ The PoRaceUnreal layout, this repo's own code, URLab vendored with its patch.
   constants header + `--check`.
 - **B. Sim/obs:** an MJCF ring scene mounting the R1 with exactly the R3 snippet + host `floor`, plus
   `world.json`. A Python and a native C++ 131 builder, both reproducing `golden_role_obs.npz` to 1e-5.
-- **C. Training:** a vectorised env (R36), all R37 randomisation + obs noise with ranges read from the
+- **C. Training** (since 2026-12-01 in `PoPunkouterSoftware/docs/unite/tasks/poboxunreal/`, not in this repo;
+  the Python 131 builder went with it, the C++ one stays): a vectorised env (R36), all R37 randomisation + obs noise with ranges read from the
   envelope, the ten core reward terms logged as `r_*`, PPO, `train_log.csv` + card, an eval at 10 corners,
   the benchmark kit, a ≤ 15 min smoke run, and an export with
   `verify_policy.py … --check --write --require-card`.

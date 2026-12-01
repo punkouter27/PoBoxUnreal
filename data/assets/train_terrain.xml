@@ -1,6 +1,6 @@
 <mujoco model="pobox_train_terrain">
   <!-- Training scene: the Unitree R1 A5 (UNITE creature, R3 mount snippet) on a heightfield host floor.
-       training/env.py rewrites the heightfield every episode (roughness up to 3 cm, planar slope up to 8 deg,
+       PoPunkouterSoftware/docs/unite/tasks/poboxunreal/env.py rewrites the heightfield every episode (roughness up to 3 cm, planar slope up to 8 deg,
        read from training-envelope.json). 20 m x 20 m at 0.1 m spacing; elevation range 4.2 m covers an 8 deg
        plane across the diagonal (2 x 14.1 m x tan 8 deg = 3.97 m). The host floor has priority 2 / condim 3 (beats the creature's 1 / 6).
        The option block is the contract's physics.option (tests/test_world.py checks it). -->

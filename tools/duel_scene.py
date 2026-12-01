@@ -1,4 +1,4 @@
-"""The two-R1 ring for Unreal: training/assets/ring.xml with its R1 replaced by two prefixed copies (red_, blue_).
+"""The two-R1 ring for Unreal: data/assets/ring.xml with its R1 replaced by two prefixed copies (red_, blue_).
 
     uv run --no-project --python 3.12 --with mujoco==4.0.0 --with numpy python tools/duel_scene.py
 
@@ -21,10 +21,10 @@ import mujoco
 import numpy as np
 
 ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT / "training"))
+sys.path.insert(0, str(ROOT / "tools"))
 import contract as C  # noqa: E402
 
-SCENE = ROOT / "training" / "assets" / "ring.xml"
+SCENE = ROOT / "data" / "assets" / "ring.xml"
 OUT_DIR = ROOT / "Saved" / "PoBox" / "mjcf"
 OUT = OUT_DIR / "ring_duel.xml"
 # corners of the fight: 2.4 m apart, facing each other (red faces +X, blue faces -X)

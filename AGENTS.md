@@ -25,7 +25,9 @@ simulated by MuJoCo 4.0.0 (URLab) and driven by one shared ONNX brain (NNE, ONNX
 
 ```powershell
 $py = @('run','--no-project','--python','3.12','--with','mujoco==4.0.0','--with','numpy','python')
-uv @py training/contract.py --check      # lock + generated header (exit 1 when stale)
+uv @py tools/contract.py --check         # lock + generated header (exit 1 when stale)
+uv @py tools/golden_export.py            # UNITE's golden_role_obs.npz -> Saved/PoBox JSON for the C++ parity test
+uv @py tools/policy_guard.py             # every .onnx under data/ has sidecar, card, log and a registry entry
 uv @py tools/fingerprint.py --check      # the scene numbers Unreal writes back over URLab (R15)
 uv @py tools/duel_scene.py               # stage the two-R1 MJCF for URLab under Saved/
 powershell -File Scripts/verify_all.ps1             # every Python-side check
@@ -74,16 +76,17 @@ whether a brain can be used anywhere else, and all four are enforced, not docume
 | Thing | Path |
 |---|---|
 | the pinned shape + hashes | `contracts.lock.json` (re-pin with a deliberate script run, never by hand) |
-| the one source of interface numbers | `training/contract.py` (Python) and the header it generates, `Source/PoBoxUnreal/BoxContract.gen.h` (C++) |
-| the export gate | `training/export.py` → `verify_policy.py <onnx> --creature unitree_r1_a5 --check --write --require-card` |
+| the one source of interface numbers | `tools/contract.py` (Python) and the header it generates, `Source/PoBoxUnreal/BoxContract.gen.h` (C++) |
+| the export gate | `PoPunkouterSoftware/docs/unite/tasks/poboxunreal/export.py` → `verify_policy.py <onnx> --creature unitree_r1_a5 --check --write --require-card` |
+| the runtime data | `data/` (`data/assets/ring.xml` + `train_terrain.xml`, `data/models/<brain>/` brains listed in `agents/registry.json`) |
 | the runtime refusal | `Source/PoBoxUnreal/BoxPolicy.cpp` (sidecar + lock, R14; foreign brains must be `portable`, R41) |
 | the policy inventory | `agents/registry.json` |
 | the reference builder + goldens | `PoPunkouterSoftware/docs/unite/tools/role_obs.py`, `PoPunkouterSoftware/docs/unite/creatures/*/golden_role_obs.npz` |
 | one env for every creature | `PoPunkouterSoftware/docs/unite/tools/role_env.py` |
 | a reference trainer | `PoPunkouterSoftware/docs/unite/tools/role_ppo.py` |
 
-Training a new policy: build observations through the contract, export a plain MLP, and let the guard run
-at the end of the export. Set the strict flag only once the runtime can feed 131 observations, not before.
+Training a new policy (in PoPunkouterSoftware, `docs/unite/tasks/poboxunreal/`, never here): build observations
+through the contract, export a plain MLP, and let the guard run at the end of the export. Set the strict flag only once the runtime can feed 131 observations, not before.
 Never hand-write an interface constant, reorder an observation to make an old brain load, or invent a
 creature contract — stop and report instead.
 
@@ -92,7 +95,7 @@ creature contract — stop and report instead.
 ## Deliberate decisions (and why)
 
 - **Two R1s in one scene use `MjSpec.attach` with prefixes** (`tools/duel_scene.py`), the spec-level form of the R3
-  mount: an MJCF `<include>` cannot mount the same creature twice. `training/assets/ring.xml` is the literal R3 mount
+  mount: an MJCF `<include>` cannot mount the same creature twice. `data/assets/ring.xml` is the literal R3 mount
   (one R1) and the source of the R15 fingerprint.
 - **The opponent is not observed.** Both R1s run the same 131-only footwork brain; to each, the other is part of the
   physical world (contacts, like the envelope's pushes). That keeps every brain portable-eligible. A boxing brain that
@@ -101,10 +104,29 @@ creature contract — stop and report instead.
   so world contacts are inside the envelope's `condim [3]` (`world.json`). Robot-robot contacts stay the creature's own.
 - **PoBox's eight boxers have no UNITE contract** (21-joint rigs). They are reported (R28), not invented.
 
-## Reinforcement-learning training uses UNITE
+## Models and behaviours come from UNITE in PoPunkouterSoftware
 
-Owner direction (2026-11-30): every Po RL repo ends up fully on UNITE, the framework at
-`../PoPunkouterSoftware/docs/unite` (`RULES.md`). This repo is built on it already and is the reference the others
-move toward, so it keeps no legacy training path: every run trains a UNITE creature against the shared interface and
-real-Earth envelope, `training/contract.py --check` passes before training, and a brain is called portable only after
-export, the 10-corner envelope eval and the shared brain store (`RULES.md` R40, R41, R44).
+Owner rule (2026-12-01). This is an Unreal app, so its models and behaviours use the UNITE framework. UNITE is used
+only by the Unreal apps and by PoRobotTrain, which runs the same brains on the virtual and the real Unitree R1. Every
+other Po app does not use it.
+
+- **Training happens in PoPunkouterSoftware, not here.** The models (creature bodies and contracts,
+  `docs/unite/creatures/<creature>/`) and the behaviours (brains: plain-MLP ONNX + sidecar + training card) this app
+  uses are trained with UNITE in `../PoPunkouterSoftware/docs/unite` (`tools/unite_train.py`, `tools/unite_eval.py`;
+  jobs are queued and tracked on PoPunkouterSoftware `/global/queue`). Follow its `RULES.md` and
+  `docs/AGENTS-SECTION.md`.
+- **This app loads finished brains.** Take them from the shared brain store (`tools/brains.py`, R44) unchanged, with
+  `--verify-sidecar --require-portable`, and refuse a mismatched contract, interface or physics hash. A brain is never
+  retrained or re-exported here.
+- **There is no `training/` folder here any more.** The training code (env, PPO, GPU trainer, eval, export, cloud
+  launcher, benchmark kit) lives in `../PoPunkouterSoftware/docs/unite/tasks/poboxunreal/` and reads this repo by
+  path. The runtime data lives in `data/`: `data/assets/` (the ring MJCF) and `data/models/` (the brains that
+  `agents/registry.json` lists). The runtime helpers are in `tools/`: the contract loader and header generator, the
+  golden export for the C++ parity test, and the policy inventory guard. A local, untracked `training/` (old runs or
+  `.venv`) is a leftover and is gitignored. Run new model or behaviour training in PoPunkouterSoftware.
+- **Read UNITE by path.** Never copy UNITE files into this repo; repos share no code.
+- **No contract, no training.** If a body has no creature contract in `docs/unite/creatures/`, stop and report it; do
+  not invent one.
+  Known gap: PoBox's eight boxers (21-joint rigs) have no UNITE contract; report it (R28).
+- **Legacy brains** already shipped stay runnable and fenced as legacy; their replacements come from UNITE in
+  PoPunkouterSoftware.

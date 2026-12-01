@@ -15,13 +15,16 @@ Logs/
 # it is its own git repo, ~2.8 GB with build output.
 Plugins/UnrealRoboticsLab/
 
-# Python / training
+# Python
 __pycache__/
 *.pyc
 .venv/
 .pytest_cache/
 .ruff_cache/
-training/runs/
+# local leftovers of the old in-repo training pipeline (training now lives in
+# PoPunkouterSoftware/docs/unite/tasks/poboxunreal); never tracked again
+training/
+benchmark/
 MUJOCO_LOG.TXT
 
 # Blender backups

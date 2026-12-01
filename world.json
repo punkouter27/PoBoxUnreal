@@ -1,8 +1,8 @@
 {
-  "_comment": "The PoBoxUnreal world: a boxing ring, a piece of real Earth inside envelope v2 world_limits (R37). The contact block is the one training/assets/ring.xml actually compiles to (R18); tests/test_world.py checks the two agree.",
+  "_comment": "The PoBoxUnreal world: a boxing ring, a piece of real Earth inside envelope v2 world_limits (R37). The contact block is the one data/assets/ring.xml actually compiles to (R18); tests/test_world.py checks the two agree.",
   "name": "pobox_ring",
   "creatures": ["unitree_r1_a5"],
-  "scene": "training/assets/ring.xml",
+  "scene": "data/assets/ring.xml",
   "floor_friction": 0.8,
   "terrain_rough_max_m": 0.0,
   "terrain_slope_max_deg": 0.0,

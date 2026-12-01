@@ -65,7 +65,7 @@ FBoxLock FBoxLock::Load(const FString& LockPath)
 	L.bMatchesHeader = L.Interface == BoxContract::InterfaceSha256 && L.Morphology == BoxContract::MorphologySha256
 		&& L.Physics == BoxContract::PhysicsSha256 && L.MuJoCo == BoxContract::MuJoCoVersion;
 	if (!L.bMatchesHeader)
-		L.Error = TEXT("contracts.lock.json and BoxContract.gen.h disagree: run training/contract.py --header (this build is stale)");
+		L.Error = TEXT("contracts.lock.json and BoxContract.gen.h disagree: run tools/contract.py --header (this build is stale)");
 	return L;
 }
 

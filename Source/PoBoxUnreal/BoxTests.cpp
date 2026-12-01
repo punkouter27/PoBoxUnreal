@@ -163,12 +163,12 @@ bool FBoxSha256Vector::RunTest(const FString&)
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FBoxRoleObsGolden, "PoBox.RoleObs.Golden", Flags)
 bool FBoxRoleObsGolden::RunTest(const FString&)
 {
-	// training/golden_export.py writes UNITE's golden_role_obs.npz for this creature as JSON into Saved/ (never tracked)
+	// tools/golden_export.py writes UNITE's golden_role_obs.npz for this creature as JSON into Saved/ (never tracked)
 	const FString Path = FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("PoBox/golden_unitree_r1_a5.json"));
 	FString Text;
 	if (!FFileHelper::LoadFileToString(Text, *Path))
 	{
-		AddError(FString::Printf(TEXT("no golden at %s: run training/golden_export.py first"), *Path));
+		AddError(FString::Printf(TEXT("no golden at %s: run tools/golden_export.py first"), *Path));
 		return false;
 	}
 	TSharedPtr<FJsonObject> J;

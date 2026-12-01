@@ -4,7 +4,7 @@
   "policies": [
     {
       "name": "footwork_r1_smoke",
-      "path": "training/models/footwork_r1_smoke/footwork_r1_smoke.onnx",
+      "path": "data/models/footwork_r1_smoke/footwork_r1_smoke.onnx",
       "app": "PoBoxUnreal",
       "creature": "unitree_r1_a5",
       "skill": "footwork",
@@ -22,7 +22,7 @@
     },
     {
       "name": "footwork_r1_gpu_dev",
-      "path": "training/models/footwork_r1_gpu_dev/footwork_r1_gpu_dev.onnx",
+      "path": "data/models/footwork_r1_gpu_dev/footwork_r1_gpu_dev.onnx",
       "app": "PoBoxUnreal",
       "creature": "unitree_r1_a5",
       "skill": "footwork",
@@ -39,7 +39,7 @@
     },
     {
       "name": "footwork_r1_gpu10_dev",
-      "path": "training/models/footwork_r1_gpu10_dev/footwork_r1_gpu10_dev.onnx",
+      "path": "data/models/footwork_r1_gpu10_dev/footwork_r1_gpu10_dev.onnx",
       "app": "PoBoxUnreal",
       "creature": "unitree_r1_a5",
       "skill": "footwork",
@@ -56,7 +56,7 @@
     },
     {
       "name": "stand_r1_gpu10_dev",
-      "path": "training/models/stand_r1_gpu10_dev/stand_r1_gpu10_dev.onnx",
+      "path": "data/models/stand_r1_gpu10_dev/stand_r1_gpu10_dev.onnx",
       "app": "PoBoxUnreal",
       "creature": "unitree_r1_a5",
       "skill": "stand",
@@ -73,7 +73,7 @@
     },
     {
       "name": "stand_r1_gpu10b_dev",
-      "path": "training/models/stand_r1_gpu10b_dev/stand_r1_gpu10b_dev.onnx",
+      "path": "data/models/stand_r1_gpu10b_dev/stand_r1_gpu10b_dev.onnx",
       "app": "PoBoxUnreal",
       "creature": "unitree_r1_a5",
       "skill": "stand",
@@ -90,7 +90,7 @@
     },
     {
       "name": "stand_r1_gpu10c_dev",
-      "path": "training/models/stand_r1_gpu10c_dev/stand_r1_gpu10c_dev.onnx",
+      "path": "data/models/stand_r1_gpu10c_dev/stand_r1_gpu10c_dev.onnx",
       "app": "PoBoxUnreal",
       "creature": "unitree_r1_a5",
       "skill": "stand",

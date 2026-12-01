@@ -4,7 +4,7 @@
     Scripts/blender/build_arena.py
     ... --python Scripts/blender/build_arena.py -- --no-render       # skip the preview render
 
-Coordinates match MuJoCo and training/assets/ring.xml exactly: metres, Z-up, the canvas TOP is z = 0 (MuJoCo's floor
+Coordinates match MuJoCo and data/assets/ring.xml exactly: metres, Z-up, the canvas TOP is z = 0 (MuJoCo's floor
 plane), the venue floor is 1.10 m below it (a real apron height), the rope lines are the physics ropes
 (y or x = +-3.05 m, heights 0.40 / 0.80 / 1.30 m), the corner posts stand at (+-3.13, +-3.13). Everything here is visual
 only: the physics of the ring lives in ring.xml (R16, no Chaos on anything).
