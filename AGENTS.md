@@ -1,5 +1,7 @@
 # AGENTS.md — PoBoxUnreal
 
+For UNITE model and brain work, follow the shared guidance in `../PoPunkouterSoftware/docs/unite/docs/AGENTS-SECTION.md`.
+
 PoBox rebuilt in Unreal Engine 5.8 as a physics boxing simulator on UNITE creatures. Two Unitree R1 A5s share one ring,
 simulated by MuJoCo 4.0.0 (URLab) and driven by one shared ONNX brain (NNE, ONNX Runtime CPU). First attempt: footwork
 (balance and move) only; see `docs/PRD.md` and `docs/ROADMAP.md`.
@@ -57,7 +59,7 @@ whether a brain can be used anywhere else, and all four are enforced, not docume
   - Use the standard termination and core reward terms.
   - Write `<policy>.training.json` and `train_log.csv` beside every `.onnx`, and export with
     `--require-card`.
-  - Only `release` brains that pass every eval corner get `portable: true`.
+  - Only `release` or `robot` brains that pass every eval corner can get `portable: true`.
   - A brain from another app loads only with `--require-portable`.
   - This app's `world.json` must pass `check_training.py world`.
   - Nothing reaches a physical robot unless its card is tier `robot` and `--require-robot-ready` passes
