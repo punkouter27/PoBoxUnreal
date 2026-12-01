@@ -21,10 +21,6 @@ __pycache__/
 .venv/
 .pytest_cache/
 .ruff_cache/
-# local leftovers of the old in-repo training pipeline (training now lives in
-# PoPunkouterSoftware/docs/unite/tasks/poboxunreal); never tracked again
-training/
-benchmark/
 MUJOCO_LOG.TXT
 
 # Blender backups

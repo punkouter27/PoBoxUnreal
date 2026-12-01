@@ -27,7 +27,7 @@ def test_check_training_world():
 
 
 @pytest.mark.unite
-@pytest.mark.parametrize("scene", ["ring.xml", "train_terrain.xml"])
+@pytest.mark.parametrize("scene", ["ring.xml"])
 def test_scene_matches_contract_and_world(scene, iface):
     m = mujoco.MjModel.from_xml_path(str((ASSETS / scene).resolve()))
     o = iface.option

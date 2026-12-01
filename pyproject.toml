@@ -11,7 +11,7 @@ dev = ["pytest==9.2.0", "ruff==0.17.6", "mujoco==4.0.0", "numpy==2.5.5", "onnx==
 [tool.ruff]
 line-length = 120
 target-version = "py312"
-extend-exclude = ["Plugins", "Saved", "Intermediate", "Binaries", "DerivedDataCache", "training"]  # training/: untracked local leftovers of the old in-repo pipeline
+extend-exclude = ["Plugins", "Saved", "Intermediate", "Binaries", "DerivedDataCache"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "UP", "B"]

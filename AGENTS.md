@@ -78,7 +78,7 @@ whether a brain can be used anywhere else, and all four are enforced, not docume
 | the pinned shape + hashes | `contracts.lock.json` (re-pin with a deliberate script run, never by hand) |
 | the one source of interface numbers | `tools/contract.py` (Python) and the header it generates, `Source/PoBoxUnreal/BoxContract.gen.h` (C++) |
 | the export gate | `PoPunkouterSoftware/docs/unite/tasks/poboxunreal/export.py` → `verify_policy.py <onnx> --creature unitree_r1_a5 --check --write --require-card` |
-| the runtime data | `data/` (`data/assets/ring.xml` + `train_terrain.xml`, `data/models/<brain>/` brains listed in `agents/registry.json`) |
+| the runtime data | `data/` (`data/assets/ring.xml`, `data/models/<brain>/` brains listed in `agents/registry.json`) |
 | the runtime refusal | `Source/PoBoxUnreal/BoxPolicy.cpp` (sidecar + lock, R14; foreign brains must be `portable`, R41) |
 | the policy inventory | `agents/registry.json` |
 | the reference builder + goldens | `PoPunkouterSoftware/docs/unite/tools/role_obs.py`, `PoPunkouterSoftware/docs/unite/creatures/*/golden_role_obs.npz` |
