@@ -40,6 +40,7 @@ void Build(const double JointPos[NRoles], const double JointVel[NRoles], const d
 		Out[GaitPhaseStart + 1] = (float)std::cos(2.0 * PI * GaitPhase);
 	}
 	for (int32 i = 0; i < NRoles; ++i) Out[RoleMaskStart + i] = Mask[i];
-	if (MorphologyId >= 0 && MorphologyId < OnehotSize) Out[MorphologyOnehotStart + MorphologyId] = 1.f;
+	// UNITE v3: 8 continuous morphology descriptors (replaced the v2 one-hot)
+	for (int32 k = 0; k < MorphologyDescSize; ++k) Out[MorphologyDescStart + k] = MorphologyDesc[k] * MorphologyDescScale;
 }
 }

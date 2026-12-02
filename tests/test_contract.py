@@ -11,7 +11,7 @@ def test_lock_shape():
     lock = contract.read_lock()
     e = contract.lock_entry()
     assert e["id"] == "unitree_r1_a5" and e["hardware"] is True
-    assert e["interface_sha256"].startswith(e["interface_sha256_16"]) and e["interface_sha256_16"] == "94377ebae772ff6c"
+    assert e["interface_sha256"].startswith(e["interface_sha256_16"]) and e["interface_sha256_16"] == "baa53c0e2ab34bc8"
     assert e["mujoco"] == "4.0.0"
     assert lock["envelope"]["version"] == 2
 

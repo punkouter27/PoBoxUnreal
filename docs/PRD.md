@@ -43,7 +43,7 @@ R1 A5.
 | `interface_sha256` | `94377ebae772ff6ce29d36bfbd90a71c86ffaba5cbc88a2639ac0bf3332650e9` (16: `94377ebae772ff6c`) |
 | `morphology_sha256` | `011b3ffb8e776ff96716dac2080c6a1b7201e90cccff411d3ade03810d23992c` |
 | `physics_sha256` | `7072afd507e5c21da2ac81a72a2bf7fba5bd8f3b9130ae23f14c0c9b58df9c4a` |
-| physics | MuJoCo 4.0.0, `0.005 s × 4 = 0.02 s` (50 Hz), implicitfast, gravity `[0,0,-9.81]` |
+| physics | MuJoCo 4.1.0, `0.005 s × 4 = 0.02 s` (50 Hz), implicitfast, gravity `[0,0,-9.81]` |
 | hardware | yes, the only creature that may carry `hardware`/`motor_slot` (R21). Owner app: **PoRobotTrain** |
 
 The PoBox boxers (Matt, Zombie, Nick, …) have **no UNITE contract**: they use their own 21-joint rigs.
@@ -104,9 +104,10 @@ interchangeable between them.** Two consequences follow:
 Until those measurements exist, no brain from this app is called robot-ready, and this app's world and
 trainer use exactly the contract's body (no app-side mass or gain tweaks).
 
-**MuJoCo pin.** The contract pins MuJoCo **4.0.0**, but `PoRobotTrain\.venv` now carries 4.0.1, and
-regenerating with it silently re-stamps every contract. This app pins `mujoco==4.0.0` in its own
-environment, and the lock check fails on any other version (R17).
+**MuJoCo pin.** MuJoCo **4.1.0** everywhere since 2026-12-02 (owner decision; UNITE contract v3). This app pins
+`mujoco==4.1.0` in its own environment, and the lock check fails on any other version (R17): regenerating with
+another version silently re-stamps every contract. Brains trained on older versions are legacy and must be re-gated
+on 4.1.0 before they count.
 
 | Gap | Evidence | Who closes it |
 |---|---|---|
@@ -180,5 +181,5 @@ The PoRaceUnreal layout, this repo's own code, URLab vendored with its patch.
   mesh step is NOT VERIFIED and reported, with the proxy (the R1's own look) shown instead.
 - **IK Rig / Retargeter authoring headless:** done through the UE 5.8 Python editor API. If an asset cannot
   be produced that way, it is reported rather than faked.
-- **URLab on MuJoCo 4.0.0:** taken at PoRaceUnreal's pinned version and patch. A mismatch with the
-  contract's 4.0.0 is a blocker.
+- **URLab on MuJoCo 4.1.0:** the same version as PoRaceUnreal and the contract. A mismatch with the
+  contract's 4.1.0 is a blocker.

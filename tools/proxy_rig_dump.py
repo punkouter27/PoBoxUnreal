@@ -1,6 +1,6 @@
 """Dump the R1 proxy rig from the ring scene at keyframe "home" (R29/R31 bind pose).
 
-    uv run --no-project --python 3.12 --with mujoco==4.0.0 --with numpy python tools/proxy_rig_dump.py
+    uv run --no-project --python 3.12 --with mujoco==4.1.0 --with numpy python tools/proxy_rig_dump.py
 
 Writes Art/Export/r1_proxy_rig.json: every creature body {name, parent, xpos, xquat (w,x,y,z)} in MuJoCo world
 coordinates (metres, right-handed, Z-up, faces +X), and every visual mesh geom {mesh, file, body, xpos, xquat,

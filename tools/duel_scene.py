@@ -1,6 +1,6 @@
 """The two-R1 ring for Unreal: data/assets/ring.xml with its R1 replaced by two prefixed copies (red_, blue_).
 
-    uv run --no-project --python 3.12 --with mujoco==4.0.0 --with numpy python tools/duel_scene.py
+    uv run --no-project --python 3.12 --with mujoco==4.1.0 --with numpy python tools/duel_scene.py
 
 An MJCF <include> cannot mount the same creature twice (names clash), so this uses MuJoCo's own MjSpec.attach with a
 prefix, which is the spec-level form of the R3 mount: the creature body comes unchanged from UNITE's creature.xml, the

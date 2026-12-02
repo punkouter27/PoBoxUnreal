@@ -1,7 +1,7 @@
 # PoBoxUnreal
 
 PoBox, the physics boxing simulator, rebuilt in Unreal Engine 5.8 on UNITE. Two Unitree R1 A5 robots share a
-pro boxing ring. MuJoCo 4.0.0 (through the URLab plugin) simulates them. One ONNX brain, running on NNE's ONNX Runtime
+pro boxing ring. MuJoCo 4.1.0 (through the URLab plugin) simulates them. One ONNX brain, running on NNE's ONNX Runtime
 CPU backend at 50 Hz, drives both. Every brain this app runs uses the universal 131-observation / 28-action UNITE
 interface, so it can move to any Po Unreal app, to PoRobotTrain and, through PoRobotTrain's deploy gate, to the
 physical R1.

@@ -1,7 +1,7 @@
 """The scene fingerprint Unreal writes back over URLab's rebuild (RULES.md R15).
 
-    uv run --no-project --python 3.12 --with mujoco==4.0.0 --with numpy python tools/fingerprint.py          # write
-    uv run --no-project --python 3.12 --with mujoco==4.0.0 --with numpy python tools/fingerprint.py --check  # exit 1 if
+    uv run --no-project --python 3.12 --with mujoco==4.1.0 --with numpy python tools/fingerprint.py          # write
+    uv run --no-project --python 3.12 --with mujoco==4.1.0 --with numpy python tools/fingerprint.py --check  # exit 1 if
     stale
 
 URLab rebuilds an MJCF from components and loses part of it: the <option> block, the free joint's defaults (MuJoCo's
