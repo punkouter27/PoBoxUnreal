@@ -1,7 +1,7 @@
-From af0e7f4d6c1a6fb09f1f8d5935d0921e7c6084fe Mon Sep 17 00:00:00 2001
+From d4d361019560c1f8f14483977366fde8fe470d43 Mon Sep 17 00:00:00 2001
 From: PoSlap <punkouter26@gmail.com>
 Date: Wed, 21 Oct 2026 14:28:05 -0400
-Subject: [PATCH 01/11] Pin MuJoCo to 3.10.0 (match PoSlap trainer)
+Subject: [PATCH 01/13] Pin MuJoCo to 3.10.0 (match PoSlap trainer)
 
 ---
  third_party/MuJoCo/src | 2 +-
@@ -15,13 +15,13 @@ index 67a1ea6..28009f9 160000
 -Subproject commit 67a1ea6dca4cd8f2c4d17ec5df8a3a5792a3d170
 +Subproject commit 28009f9105cd92784b7b0b30c0605a5e29107a77
 -- 
-2.56.0.windows.4
+2.56.0.windows.3
 
 
-From 4623bdef3a8f44841b3d4b8e9b18e71bc7660910 Mon Sep 17 00:00:00 2001
+From c68258eb7ae874c6bf9be1e60bbf9c87df4de6e7 Mon Sep 17 00:00:00 2001
 From: PoSlap <punkouter26@gmail.com>
 Date: Wed, 21 Oct 2026 14:50:39 -0400
-Subject: [PATCH 02/11] UE 5.8: JSON object keys are FSharedString
+Subject: [PATCH 02/13] UE 5.8: JSON object keys are FSharedString
 
 ---
  .../URLab/Private/Bridge/MsgpackHelpers.cpp   |  2 +-
@@ -139,13 +139,13 @@ index 9758d6f..2f812b9 100644
  					continue;
  				const TSharedPtr<FJsonObject>* QObj = nullptr;
 -- 
-2.56.0.windows.4
+2.56.0.windows.3
 
 
-From 9a951c975fabb300f40907853e2cb30adab2b94a Mon Sep 17 00:00:00 2001
+From ecc2c60fc848e7231720c5900c75f5a6ba25c7e2 Mon Sep 17 00:00:00 2001
 From: PoSlap <punkouter26@gmail.com>
 Date: Wed, 21 Oct 2026 14:51:00 -0400
-Subject: [PATCH 03/11] UE 5.8: remaining FSharedString keys
+Subject: [PATCH 03/13] UE 5.8: remaining FSharedString keys
 
 ---
  Source/URLab/Private/Bridge/RpcDispatcher.cpp | 4 ++--
@@ -174,13 +174,13 @@ index 2f812b9..a9adf88 100644
  					if (Jid < 0)
  						Jid = mj_name2id(m, mjOBJ_JOINT, TCHAR_TO_UTF8(*JPair.Key));
 -- 
-2.56.0.windows.4
+2.56.0.windows.3
 
 
-From a027259a74e8ba8e62f5d77c9ec0799ff08821d8 Mon Sep 17 00:00:00 2001
+From fc10401fbba418cd0b46ad7eaed5f03d13bb7321 Mon Sep 17 00:00:00 2001
 From: punkouter26 <punkouter26@gmail.com>
 Date: Sun, 25 Oct 2026 12:19:00 -0400
-Subject: [PATCH 04/11] feat(android): add Android arm64-v8a build support for
+Subject: [PATCH 04/13] feat(android): add Android arm64-v8a build support for
  MuJoCo 3.10.0
 
 ---
@@ -362,13 +362,13 @@ index 0000000..8ce516f
 +Pop-Location
 +Write-Host "MuJoCo Android build complete: $stageDir/libmujoco.so" -ForegroundColor Green
 -- 
-2.56.0.windows.4
+2.56.0.windows.3
 
 
-From 575d3612084ebb0440b370da460ee686eaca5f1d Mon Sep 17 00:00:00 2001
+From fb729b690e92ddbdb476858365b650e6d36ea07c Mon Sep 17 00:00:00 2001
 From: PoSlap <punkouter26@gmail.com>
 Date: Mon, 26 Oct 2026 04:09:43 -0400
-Subject: [PATCH 05/11] Android: stub libzmq/CoACD headers, package
+Subject: [PATCH 05/13] Android: stub libzmq/CoACD headers, package
  libmujoco.so
 
 The dev bridge (ZMQ) and mesh decomposition (CoACD) have no Android build;
@@ -473,13 +473,13 @@ index 0000000..a152b3f
 +	</resourceCopies>
 +</root>
 -- 
-2.56.0.windows.4
+2.56.0.windows.3
 
 
-From 87c9810fb00cb37adea5c8d1868f293eaacb1b42 Mon Sep 17 00:00:00 2001
+From b12f5e80f6ae075c45eec0b980ee4266a8110c82 Mon Sep 17 00:00:00 2001
 From: PoSlap <punkouter26@gmail.com>
 Date: Mon, 26 Oct 2026 10:14:25 -0400
-Subject: [PATCH 06/11] Android: 16 KB page-aligned libmujoco.so (Android 15+)
+Subject: [PATCH 06/13] Android: 16 KB page-aligned libmujoco.so (Android 15+)
 
 ---
  third_party/MuJoCo/build_android.ps1 | 2 ++
@@ -503,13 +503,13 @@ index 8ce516f..380c80b 100644
  Write-Host "MuJoCo Android build complete: $stageDir/libmujoco.so" -ForegroundColor Green
 +
 -- 
-2.56.0.windows.4
+2.56.0.windows.3
 
 
-From 9fabc38e65ce73ff3b34ce9f52902d182f546e1b Mon Sep 17 00:00:00 2001
+From 43d54a904599e0a9d667208452816454d1636aa5 Mon Sep 17 00:00:00 2001
 From: punko <punko@users.noreply.github.com>
 Date: Fri, 30 Oct 2026 16:59:41 -0400
-Subject: [PATCH 07/11] Twist controller: don't cache input assets in
+Subject: [PATCH 07/13] Twist controller: don't cache input assets in
  GC-invisible statics
 
 AMjArticulation::PostInitializeComponents kept IMC_TwistControl, IA_TwistMove and IA_TwistTurn in
@@ -549,13 +549,13 @@ index 3b9dc2a..bb93761 100644
  
  		if (DefaultIMC)
 -- 
-2.56.0.windows.4
+2.56.0.windows.3
 
 
-From 55493dd32996ec34c14202c04c83b16e67010be9 Mon Sep 17 00:00:00 2001
+From d58f999828296666994eeb866a41dd9edf0bc541 Mon Sep 17 00:00:00 2001
 From: punko <punko@users.noreply.github.com>
 Date: Fri, 30 Oct 2026 18:48:06 -0400
-Subject: [PATCH 08/11] Build joints and bodies in Blueprint authoring order
+Subject: [PATCH 08/13] Build joints and bodies in Blueprint authoring order
 
 GetAttachChildren() order is rebuilt at load and differs in cooked builds
 (siblings come back name-sorted), which reorders the joints inside a body
@@ -677,13 +677,13 @@ index 97be0f3..18aba53 100644
  
  // ---------------------------------------------------------------------------
 -- 
-2.56.0.windows.4
+2.56.0.windows.3
 
 
-From 0e50c5873cdb21f78ba8e796037ca461a92a33d6 Mon Sep 17 00:00:00 2001
+From b8b9775b9794d3ec7dd609455bd8e3bb1c9d5a35 Mon Sep 17 00:00:00 2001
 From: punkouter27 <punkouter27@gmail.com>
 Date: Tue, 10 Nov 2026 10:06:42 -0500
-Subject: [PATCH 09/11] Pin MuJoCo to 4.0.0 (match PoRace trainer)
+Subject: [PATCH 09/13] Pin MuJoCo to 4.0.0 (match PoRace trainer)
 
 ---
  third_party/MuJoCo/src | 2 +-
@@ -697,13 +697,13 @@ index 28009f9..ac60eae 160000
 -Subproject commit 28009f9105cd92784b7b0b30c0605a5e29107a77
 +Subproject commit ac60eae30fa7e0d31315c38d9476752fb81be67e
 -- 
-2.56.0.windows.4
+2.56.0.windows.3
 
 
-From 8a268fe46cc4f5473245f40a3a0d1359271f4172 Mon Sep 17 00:00:00 2001
+From b59ff54ee514042209c5383831359d7ecf19578a Mon Sep 17 00:00:00 2001
 From: punkouter27 <punkouter27@gmail.com>
 Date: Tue, 10 Nov 2026 10:51:28 -0500
-Subject: [PATCH 10/11] MuJoCo 4.0: limit flags are mjtLimited, active and
+Subject: [PATCH 10/13] MuJoCo 4.0: limit flags are mjtLimited, active and
  actgravcomp are bools
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
@@ -788,13 +788,13 @@ index 4e89d8d..e636615 100644
  	{
  		for (int32 i = 0; i < FMath::Min(range.Num(), 2); ++i)
 -- 
-2.56.0.windows.4
+2.56.0.windows.3
 
 
-From 31beabc58dfb491bed2d0beba2e790e31ec18b0d Mon Sep 17 00:00:00 2001
+From b4ca1aeea24e22448a2e4b0edb7b1a01f60475db Mon Sep 17 00:00:00 2001
 From: punkouter27 <punkouter27@gmail.com>
 Date: Tue, 10 Nov 2026 14:29:07 -0500
-Subject: [PATCH 11/11] MjBody: skip a frame drawn before the first snapshot
+Subject: [PATCH 11/13] MjBody: skip a frame drawn before the first snapshot
  instead of disabling the body
 
 After a level travel the game can draw before the physics thread publishes its
@@ -824,5 +824,89 @@ index 27450df..e700f86 100644
  	{
  		UE_LOG(LogURLabBind, Warning,
 -- 
-2.56.0.windows.4
+2.56.0.windows.3
+
+
+From cac751fe68ada9fe2f102edf4e245ddc180be27b Mon Sep 17 00:00:00 2001
+From: setup_urlab <setup_urlab@localhost>
+Date: Wed, 2 Dec 2026 13:09:21 -0500
+Subject: [PATCH 12/13] Pin MuJoCo to 4.1.0 (UNITE v3 contract, R17)
+
+---
+ third_party/MuJoCo/src | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/third_party/MuJoCo/src b/third_party/MuJoCo/src
+index ac60eae..86d5b44 160000
+--- a/third_party/MuJoCo/src
++++ b/third_party/MuJoCo/src
+@@ -1 +1 @@
+-Subproject commit ac60eae30fa7e0d31315c38d9476752fb81be67e
++Subproject commit 86d5b4407bb22242dfed458c1be8d7e0997ed492
+-- 
+2.56.0.windows.3
+
+
+From fb4c15bf65904d0b6a4bedb903fe808fd6bb507b Mon Sep 17 00:00:00 2001
+From: setup_urlab <setup_urlab@localhost>
+Date: Wed, 2 Dec 2026 13:09:21 -0500
+Subject: [PATCH 13/13] MuJoCo 4.1: per-geom and per-flex solmix removed
+ (mjsGeom.solmix, geom_solmix)
+
+---
+ .../URLab/Private/MuJoCo/Components/Deformable/MjFlexcomp.cpp  | 3 +--
+ Source/URLab/Private/MuJoCo/Components/Geometry/MjGeom.cpp     | 3 +--
+ Source/URLab/Public/MuJoCo/Utils/MjBind.h                      | 2 --
+ 3 files changed, 2 insertions(+), 6 deletions(-)
+
+diff --git a/Source/URLab/Private/MuJoCo/Components/Deformable/MjFlexcomp.cpp b/Source/URLab/Private/MuJoCo/Components/Deformable/MjFlexcomp.cpp
+index 9772740..541cab1 100644
+--- a/Source/URLab/Private/MuJoCo/Components/Deformable/MjFlexcomp.cpp
++++ b/Source/URLab/Private/MuJoCo/Components/Deformable/MjFlexcomp.cpp
+@@ -700,8 +700,7 @@ FString UMjFlexcomp::BuildFlexcompXml(const FString& MeshAssetName) const
+ 		}
+ 		if (bOverride_Friction && Friction.Num() > 0)
+ 			ContactAttrs += FString::Printf(TEXT(" friction=\"%s\""), *JoinFloats(Friction));
+-		if (bOverride_SolMix)
+-			ContactAttrs += FString::Printf(TEXT(" solmix=\"%f\""), SolMix);
++		// MuJoCo 4.1.0 removed per-flex solmix: never emitted (SolMix is kept for old assets and ignored).
+ 		if (bOverride_ContactSolRef && ContactSolRef.Num() > 0)
+ 			ContactAttrs += FString::Printf(TEXT(" solref=\"%s\""), *JoinFloats(ContactSolRef));
+ 		if (bOverride_ContactSolImp && ContactSolImp.Num() > 0)
+diff --git a/Source/URLab/Private/MuJoCo/Components/Geometry/MjGeom.cpp b/Source/URLab/Private/MuJoCo/Components/Geometry/MjGeom.cpp
+index b1446a0..dbae015 100644
+--- a/Source/URLab/Private/MuJoCo/Components/Geometry/MjGeom.cpp
++++ b/Source/URLab/Private/MuJoCo/Components/Geometry/MjGeom.cpp
+@@ -421,8 +421,7 @@ void UMjGeom::ExportTo(mjsGeom* Element, mjsDefault* Default)
+ 		Element->mass = mass;
+ 	if (bOverride_density)
+ 		Element->density = density;
+-	if (bOverride_solmix)
+-		Element->solmix = solmix;
++	// MuJoCo 4.1.0 removed per-geom solmix (option/solmix is global now); the property is kept for old assets and ignored.
+ 	if (bOverride_solref)
+ 	{
+ 		for (int32 i = 0; i < FMath::Min(solref.Num(), 2); ++i)
+diff --git a/Source/URLab/Public/MuJoCo/Utils/MjBind.h b/Source/URLab/Public/MuJoCo/Utils/MjBind.h
+index 1c782c2..fe26cdd 100644
+--- a/Source/URLab/Public/MuJoCo/Utils/MjBind.h
++++ b/Source/URLab/Public/MuJoCo/Utils/MjBind.h
+@@ -73,7 +73,6 @@ struct GeomView
+ 	int geom_priority;
+ 	int geom_plugin;
+ 	mjtByte* geom_sameframe;
+-	mjtNum* geom_solmix;
+ 	mjtNum* geom_solref;
+ 	mjtNum* geom_solimp;
+ 	mjtNum* geom_size;
+@@ -112,7 +111,6 @@ struct GeomView
+ 		geom_priority = m->geom_priority[id];
+ 		geom_plugin = m->geom_plugin[id];
+ 		geom_sameframe = m->geom_sameframe + id * 1;
+-		geom_solmix = m->geom_solmix + id * 1;
+ 		geom_solref = m->geom_solref + id * mjNREF;
+ 		geom_solimp = m->geom_solimp + id * mjNIMP;
+ 		geom_size = m->geom_size + id * 3;
+-- 
+2.56.0.windows.3
 

@@ -29,8 +29,9 @@ def test_a_foreign_sidecar_is_flagged(tmp_path):
     p.with_suffix(".json").write_text(json.dumps(sidecar), encoding="utf-8")
     p.with_name("foreign.training.json").write_text("{}", encoding="utf-8")
     p.with_name("train_log.csv").write_text("iter\n", encoding="utf-8")
-    E = policy_guard.problems(p, shas={sha})
+    E = policy_guard.problems(p, shas={sha}, legacy=set())
     assert len(E) == 1 and "matches no contract" in E[0]
+    assert policy_guard.problems(p, shas={sha}, legacy={sha}) == []  # the same brain, fenced as legacy
 
 
 def test_registry_entries():
@@ -41,7 +42,8 @@ def test_registry_entries():
         path = contract.ROOT / p["path"]
         assert path.is_file() and "\\" not in p["path"]
         assert p["app"] == "PoBoxUnreal" and p["n_obs"] == 131 and p["n_action"] == 28
-        assert p["interface_sha256_16"] == lock["interface_sha256_16"]
+        if p["status"] != "legacy":  # legacy brains are fenced: an older contract's hash, refused at load (R14/R46)
+            assert p["interface_sha256_16"] == lock["interface_sha256_16"]
         assert p["policy_sha256"] == hashlib.sha256(path.read_bytes()).hexdigest()
         if p["tier"] in ("smoke", "dev"):
             assert p["portable"] is False

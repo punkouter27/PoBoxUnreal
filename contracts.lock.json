@@ -1,20 +1,22 @@
 {
   "_comment": "Pinned by tools/contract.py --pin (a deliberate run, never by hand). RULES.md R26.",
+  "contract_version": 3,
   "creatures": [
     {
       "id": "unitree_r1_a5",
       "path": "PoPunkouterSoftware/docs/unite/creatures/unitree_r1_a5/contract.json",
-      "interface_sha256": "94377ebae772ff6ce29d36bfbd90a71c86ffaba5cbc88a2639ac0bf3332650e9",
+      "archetype": "humanoid",
+      "interface_sha256": "7473551f7baef194e94207b956aab6102b61070b0b213170fbe28f71add32036",
       "morphology_sha256": "b49bb36630232e25eebfd43e76bfb3f81b9d738fbd7f0bc7e48e4eb105a13ca3",
-      "physics_sha256": "7072afd507e5c21da2ac81a72a2bf7fba5bd8f3b9130ae23f14c0c9b58df9c4a",
-      "interface_sha256_16": "94377ebae772ff6c",
-      "mujoco": "4.0.0",
+      "physics_sha256": "04910ad7bdb703e54af793cc61def6275c23f15a83b4cc36fd47ef6b506b694e",
+      "interface_sha256_16": "7473551f7baef194",
+      "mujoco": "4.1.0",
       "hardware": true
     }
   ],
   "envelope": {
     "path": "PoPunkouterSoftware/docs/unite/training-envelope.json",
-    "version": 2,
-    "sha256": "613d2fecdf1ddd592d493148d63ef94950a3db1e894a05d032e671e5300692ce"
+    "version": 3,
+    "sha256": "0737a8a42619113cbb4d3d4271ba129b37c65a10988b81610b752490d053b20a"
   }
 }

@@ -1,6 +1,8 @@
 """R23 / R39 / R22: every .onnx in this repo must have its sidecar, its training card and its train_log.csv beside it,
 a sidecar interface hash that matches the lock, a policy_sha256 that matches the file, and an entry in
-agents/registry.json. Used by tests/test_policies.py (CI) and runnable on its own:
+agents/registry.json. A brain the registry marks ``legacy`` is fenced, not migrated: it still needs all of that,
+but its sidecar may carry an older contract's interface hash (it is refused at load, R14/R46).
+Used by tests/test_policies.py (CI) and runnable on its own:
 
     python tools/policy_guard.py            # exit 1 if any .onnx breaks the rule
 """
@@ -33,9 +35,19 @@ def registry_shas() -> set[str]:
     return {p.get("policy_sha256") for p in json.loads(REGISTRY.read_text(encoding="utf-8")).get("policies", [])}
 
 
-def problems(onnx: Path, lock_entry: dict | None = None, shas: set[str] | None = None) -> list[str]:
+def legacy_shas() -> set[str]:
+    if not REGISTRY.is_file():
+        return set()
+    pols = json.loads(REGISTRY.read_text(encoding="utf-8")).get("policies", [])
+    return {p.get("policy_sha256") for p in pols if p.get("status") == "legacy"}
+
+
+def problems(
+    onnx: Path, lock_entry: dict | None = None, shas: set[str] | None = None, legacy: set[str] | None = None
+) -> list[str]:
     lock_entry = lock_entry or contract.lock_entry()
     shas = registry_shas() if shas is None else shas
+    legacy = legacy_shas() if legacy is None else legacy
     E = []
     sidecar = onnx.with_suffix(".json")
     card = onnx.with_name(onnx.stem + ".training.json")
@@ -44,7 +56,7 @@ def problems(onnx: Path, lock_entry: dict | None = None, shas: set[str] | None =
         E.append("no sidecar (R10/R23)")
     else:
         sc = json.loads(sidecar.read_text(encoding="utf-8"))
-        if sc.get("interface_sha256") != lock_entry["interface_sha256"]:
+        if sc.get("interface_sha256") != lock_entry["interface_sha256"] and sc.get("policy_sha256") not in legacy:
             E.append(f"sidecar interface_sha256 {str(sc.get('interface_sha256'))[:16]} matches no contract in the lock")
         digest = hashlib.sha256(onnx.read_bytes()).hexdigest()
         if sc.get("policy_sha256") != digest:

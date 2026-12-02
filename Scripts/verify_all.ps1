@@ -11,7 +11,7 @@ $ErrorActionPreference = "Continue"
 $Root = Split-Path -Parent $PSScriptRoot
 $UeRoot = if ($env:UE_ROOT) { $env:UE_ROOT } else { "C:\Program Files\Epic Games\UE_5.8" }
 $U = Join-Path $Root "..\PoPunkouterSoftware\docs\unite\tools"
-$Py = @("run", "--no-project", "--python", "3.12", "--with", "mujoco==4.0.0", "--with", "numpy", "--with", "torch",
+$Py = @("run", "--no-project", "--python", "3.12", "--with", "mujoco==4.1.0", "--with", "numpy==2.5.5", "--with", "torch",
         "--with", "onnx", "--with", "onnxruntime", "--with", "pytest", "--with", "ruff==0.17.6", "--with", "pyyaml", "python")
 $Results = @()
 

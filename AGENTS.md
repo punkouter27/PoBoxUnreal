@@ -3,7 +3,7 @@
 For UNITE model and brain work, follow the shared guidance in `../PoPunkouterSoftware/docs/unite/docs/AGENTS-SECTION.md`.
 
 PoBox rebuilt in Unreal Engine 5.8 as a physics boxing simulator on UNITE creatures. Two Unitree R1 A5s share one ring,
-simulated by MuJoCo 4.0.0 (URLab) and driven by one shared ONNX brain (NNE, ONNX Runtime CPU). First attempt: footwork
+simulated by MuJoCo 4.1.0 (URLab) and driven by one shared ONNX brain (NNE, ONNX Runtime CPU). First attempt: footwork
 (balance and move) only; see `docs/PRD.md` and `docs/ROADMAP.md`.
 
 ## House rules
@@ -24,7 +24,7 @@ simulated by MuJoCo 4.0.0 (URLab) and driven by one shared ONNX brain (NNE, ONNX
 ## Commands
 
 ```powershell
-$py = @('run','--no-project','--python','3.12','--with','mujoco==4.0.0','--with','numpy','python')
+$py = @('run','--no-project','--python','3.12','--with','mujoco==4.1.0','--with','numpy==2.5.5','python')
 uv @py tools/contract.py --check         # lock + generated header (exit 1 when stale)
 uv @py tools/golden_export.py            # UNITE's golden_role_obs.npz -> Saved/PoBox JSON for the C++ parity test
 uv @py tools/policy_guard.py             # every .onnx under data/ has sidecar, card, log and a registry entry
@@ -56,7 +56,7 @@ whether a brain can be used anywhere else, and all four are enforced, not docume
   declared in `contract.observation.normalizer`. Shipped policies that bake it in are legacy and cannot
   be ported — only retrained.
 - **Portable is earned, not assumed** (R35–R43, `docs/TRAINING-ENV.md`):
-  - Train across the **real-Earth** envelope in `training-envelope.json` (v2): real floors, motors,
+  - Train across the **real-Earth** envelope in `training-envelope.json` (v3): real floors, motors,
     sensors and latency.
   - Use the standard termination and core reward terms.
   - Write `<policy>.training.json` and `train_log.csv` beside every `.onnx`, and export with
