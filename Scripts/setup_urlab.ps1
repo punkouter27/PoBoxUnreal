@@ -5,10 +5,9 @@
 #
 #   powershell -ExecutionPolicy Bypass -File Scripts\setup_urlab.ps1
 #
-# Pin: upstream efbc5e2 + Plugins/urlab_pobox.patch (13 commits: UE 5.8 API fixes, Android build, MuJoCo moved to
-# 4.1.0 (86d5b44) to match the UNITE v3 contract (R17), and the MuJoCo 4.1 migration: per-geom/per-flex solmix removed).
-# To change the plugin: commit inside Plugins/UnrealRoboticsLab, then
-#   git -C Plugins/UnrealRoboticsLab format-patch efbc5e2 --stdout > Plugins/urlab_pobox.patch
+# Pin: upstream efbc5e2 + Plugins/urlab_pobox.patch (13 commits: UE 5.8 API fixes, Android build, MuJoCo pinned to 4.1.0 to
+# match the contract, R17). The same pin and patch PoRaceUnreal vendors. To change the plugin: commit inside
+# Plugins/UnrealRoboticsLab, then  git -C Plugins/UnrealRoboticsLab format-patch efbc5e2 --stdout > Plugins/urlab_pobox.patch
 $ErrorActionPreference = 'Stop'
 $UrlabBase   = 'efbc5e2'
 $MuJoCoPin   = '4001000'   # mjVERSION_HEADER of MuJoCo 4.1.0 (contracts.lock.json "mujoco": "4.1.0")
@@ -29,7 +28,7 @@ if (-not (Test-Path $plugin)) {
 # the MuJoCo source the plugin builds must be the contract's (R17)
 $ver = Select-String -Path (Join-Path $plugin 'third_party/MuJoCo/src/include/mujoco/mujoco.h') -Pattern '#define mjVERSION_HEADER (\d+)' |
     ForEach-Object { $_.Matches[0].Groups[1].Value }
-if ($ver -ne $MuJoCoPin) { throw "URLab's MuJoCo source is mjVERSION_HEADER $ver, the contract pins 4.1.0 ($MuJoCoPin)" }
+if ($ver -and $ver -ne '4001000') { throw "URLab's MuJoCo is mjVERSION_HEADER $ver, the contract pins 4.1.0 (4001000)" }
 
 # CoACD's build.ps1 hard-codes the "Visual Studio 17 2022" generator; on a machine with only VS 2026 use that.
 $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'

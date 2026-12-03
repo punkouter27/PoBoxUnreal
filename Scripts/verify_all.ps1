@@ -11,7 +11,7 @@ $ErrorActionPreference = "Continue"
 $Root = Split-Path -Parent $PSScriptRoot
 $UeRoot = if ($env:UE_ROOT) { $env:UE_ROOT } else { "C:\Program Files\Epic Games\UE_5.8" }
 $U = Join-Path $Root "..\PoPunkouterSoftware\docs\unite\tools"
-$Py = @("run", "--no-project", "--python", "3.12", "--with", "mujoco==4.1.0", "--with", "numpy==2.5.5", "--with", "torch",
+$Py = @("run", "--no-project", "--python", "3.12", "--with", "mujoco==4.1.0", "--with", "numpy", "--with", "torch",
         "--with", "onnx", "--with", "onnxruntime", "--with", "pytest", "--with", "ruff==0.17.6", "--with", "pyyaml", "python")
 $Results = @()
 
@@ -76,6 +76,7 @@ try {
         }
         Step "Self-test profile with a loaded brain (R34: 0 allocs in this repo's path, 60 fps; foot IK <= 2 cm)" {
             # the newest current own brain from agents/registry.json (a real brain with a real sidecar; never a re-stamped one)
+            if (-not $current) { Write-Host "N/A: no current brain (UNITE v3 has none yet; the v1/v2 brains were removed 2026-12-02)"; $global:LASTEXITCODE = 0; return }
             Start-Process -Wait -FilePath (Join-Path $UeRoot "Engine\Binaries\Win64\UnrealEditor.exe") -ArgumentList `
                 "`"$proj`" /Game/Project/Levels/L_Ring -game -windowed -ResX=1280 -ResY=720 -ForceRes -nosound -nosplash -unattended -BoxSelfTest"
             $log = Get-Content (Join-Path $Root "Saved\Logs\PoBoxUnreal.log")
@@ -86,8 +87,12 @@ try {
             $global:LASTEXITCODE = if ($ok) { 0 } else { 1 }
         }
         Step "A foreign non-portable brain is refused at runtime (R41)" {
+            # any non-portable unitree_r1_a5 brain on the CURRENT UNITE interface that this app did not train; set it when
+            # the first v3 R1 dev brain exists (the v2 one used before, runs/ppo-r1-edu-stand, was removed 2026-12-02)
+            $foreign = "../PoPunkouterSoftware/docs/unite/runs/ppo-r1-edu-stand/policy.onnx"
+            if (-not (Test-Path (Join-Path $Root $foreign))) { Write-Host "N/A: no foreign v3 R1 brain yet ($foreign)"; $global:LASTEXITCODE = 0; return }
             Start-Process -Wait -FilePath (Join-Path $UeRoot "Engine\Binaries\Win64\UnrealEditor.exe") -ArgumentList `
-                "`"$proj`" /Game/Project/Levels/L_Ring -game -windowed -ResX=960 -ResY=540 -ForceRes -nosound -nosplash -unattended -BoxSelfTest -BoxBrain=../PoPunkouterSoftware/docs/unite/runs/ppo-r1-edu-stand/policy.onnx"
+                "`"$proj`" /Game/Project/Levels/L_Ring -game -windowed -ResX=960 -ResY=540 -ForceRes -nosound -nosplash -unattended -BoxSelfTest -BoxBrain=$foreign"
             $log = Get-Content (Join-Path $Root "Saved\Logs\PoBoxUnreal.log")
             $log | Select-String "policy incompatible, refused" | Select-Object -First 1
             $global:LASTEXITCODE = if (@($log | Select-String "policy incompatible, refused.*R41").Count -ge 1) { 0 } else { 1 }

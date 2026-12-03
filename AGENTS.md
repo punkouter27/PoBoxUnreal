@@ -24,7 +24,7 @@ simulated by MuJoCo 4.1.0 (URLab) and driven by one shared ONNX brain (NNE, ONNX
 ## Commands
 
 ```powershell
-$py = @('run','--no-project','--python','3.12','--with','mujoco==4.1.0','--with','numpy==2.5.5','python')
+$py = @('run','--no-project','--python','3.12','--with','mujoco==4.1.0','--with','numpy','python')
 uv @py tools/contract.py --check         # lock + generated header (exit 1 when stale)
 uv @py tools/golden_export.py            # UNITE's golden_role_obs.npz -> Saved/PoBox JSON for the C++ parity test
 uv @py tools/policy_guard.py             # every .onnx under data/ has sidecar, card, log and a registry entry
