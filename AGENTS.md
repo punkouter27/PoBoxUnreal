@@ -6,6 +6,15 @@ PoBox rebuilt in Unreal Engine 5.8 as a physics boxing simulator on UNITE creatu
 simulated by MuJoCo 4.1.0 (URLab) and driven by one shared ONNX brain (NNE, ONNX Runtime CPU). First attempt: footwork
 (balance and move) only; see `docs/PRD.md` and `docs/ROADMAP.md`.
 
+## All training starts and ends in PoPunkouterSoftware (owner rule 2026-12-03)
+- Every training run, for every creature and app, starts and ends in PoPunkouterSoftware. Start it from the site's
+  training wizard (`/global/training`, Step 3) or from PoPunkouterSoftware's own tools, which register the run with the
+  site. A run the site does not list does not count.
+- The PoPunkouterSoftware site is the owner's one place to review every model and trained behaviour: training status
+  (Step 4), finished behaviours and their evaluation (Step 5), export (Step 6).
+- This repo never trains. It only receives finished brains (the brain store, or Step 6 export) and loads them; it
+  never retrains, edits or promotes one. Need a new or better behaviour? Train it in PoPunkouterSoftware.
+
 ## House rules
 
 - **master only**, one CI workflow (`.github/workflows/deploy.yml`) on GitHub-hosted runners. Do not commit, push, start
