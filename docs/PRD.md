@@ -135,8 +135,9 @@ The PoRaceUnreal layout, this repo's own code, URLab vendored with its patch.
   constants header + `--check`.
 - **B. Sim/obs:** an MJCF ring scene mounting the R1 with exactly the R3 snippet + host `floor`, plus
   `world.json`. A Python and a native C++ 131 builder, both reproducing `golden_role_obs.npz` to 1e-5.
-- **C. Training** (since 2026-12-01 in `PoPunkouterSoftware/docs/unite/tasks/poboxunreal/`, not in this repo;
-  the Python 131 builder went with it, the C++ one stays): a vectorised env (R36), all R37 randomisation + obs noise with ranges read from the
+- **C. Training** (not in this repo; the PoBoxUnreal task trainer was retired on 2026-12-02 and new brains are
+  trained with `PoPunkouterSoftware/docs/unite/tools/unite_train.py`; the Python 131 builder went with the retired
+  trainer, the C++ one stays): a vectorised env (R36), all R37 randomisation + obs noise with ranges read from the
   envelope, the ten core reward terms logged as `r_*`, PPO, `train_log.csv` + card, an eval at 10 corners,
   the benchmark kit, a ≤ 15 min smoke run, and an export with
   `verify_policy.py … --check --write --require-card`.

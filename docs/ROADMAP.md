@@ -38,8 +38,8 @@ The owner asked for very simple training first, with more behaviours added later
   payload;
 - the game clamps commands to the loaded brain's card ranges, so a stand brain is never asked to walk.
 
-**Trainer:** GPU (MuJoCo Warp 4.0.0, `gpu_ppo.py`; since 2026-12-01 in `../PoPunkouterSoftware/docs/unite/tasks/poboxunreal/`,
-where all training now happens), 25–33k steps/s on this laptop. That's 5–8× the CPU env
+**Trainer:** GPU (MuJoCo Warp 4.0.0, `gpu_ppo.py` in the PoBoxUnreal task trainer, retired 2026-12-02; new
+brains are trained with `../PoPunkouterSoftware/docs/unite/tools/unite_train.py`), 25–33k steps/s on this laptop. That's 5–8× the CPU env
 and the cloud 8-vCPU VM. Cloud GPUs are blocked: the free trial got 0 GPUs and needs Billing → Activate full account.
 
 **10-minute runs so far** (owner limit; nominal falls/min, the limit is 1):

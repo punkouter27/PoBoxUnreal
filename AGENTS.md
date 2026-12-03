@@ -77,7 +77,7 @@ whether a brain can be used anywhere else, and all four are enforced, not docume
 |---|---|
 | the pinned shape + hashes | `contracts.lock.json` (re-pin with a deliberate script run, never by hand) |
 | the one source of interface numbers | `tools/contract.py` (Python) and the header it generates, `Source/PoBoxUnreal/BoxContract.gen.h` (C++) |
-| the export gate | `PoPunkouterSoftware/docs/unite/tasks/poboxunreal/export.py` → `verify_policy.py <onnx> --creature unitree_r1_a5 --check --write --require-card` |
+| the export gate | `PoPunkouterSoftware/docs/unite/tools/unite_train.py` export → `verify_policy.py <onnx> --creature unitree_r1_a5 --check --write --require-card` |
 | the runtime data | `data/` (`data/assets/ring.xml`, `data/models/<brain>/` brains listed in `agents/registry.json`) |
 | the runtime refusal | `Source/PoBoxUnreal/BoxPolicy.cpp` (sidecar + lock, R14; foreign brains must be `portable`, R41) |
 | the policy inventory | `agents/registry.json` |
@@ -85,7 +85,8 @@ whether a brain can be used anywhere else, and all four are enforced, not docume
 | one env for every creature | `PoPunkouterSoftware/docs/unite/tools/role_env.py` |
 | a reference trainer | `PoPunkouterSoftware/docs/unite/tools/role_ppo.py` |
 
-Training a new policy (in PoPunkouterSoftware, `docs/unite/tasks/poboxunreal/`, never here): build observations
+Training a new policy (in PoPunkouterSoftware with `docs/unite/tools/unite_train.py`, never here; the PoBoxUnreal
+task trainer was retired on 2026-12-02): build observations
 through the contract, export a plain MLP, and let the guard run at the end of the export. Set the strict flag only once the runtime can feed 131 observations, not before.
 Never hand-write an interface constant, reorder an observation to make an old brain load, or invent a
 creature contract — stop and report instead.
@@ -113,14 +114,14 @@ other Po app does not use it.
 - **Training happens in PoPunkouterSoftware, not here.** The models (creature bodies and contracts,
   `docs/unite/creatures/<creature>/`) and the behaviours (brains: plain-MLP ONNX + sidecar + training card) this app
   uses are trained with UNITE in `../PoPunkouterSoftware/docs/unite` (`tools/unite_train.py`, `tools/unite_eval.py`;
-  jobs are queued and tracked on PoPunkouterSoftware `/global/queue`). Follow its `RULES.md` and
+  jobs are queued and tracked on PoPunkouterSoftware `/global/training`). Follow its `RULES.md` and
   `docs/AGENTS-SECTION.md`.
 - **This app loads finished brains.** Take them from the shared brain store (`tools/brains.py`, R44) unchanged, with
   `--verify-sidecar --require-portable`, and refuse a mismatched contract, interface or physics hash. A brain is never
   retrained or re-exported here.
-- **There is no `training/` folder here any more.** The training code (env, PPO, GPU trainer, eval, export, cloud
-  launcher, benchmark kit) lives in `../PoPunkouterSoftware/docs/unite/tasks/poboxunreal/` and reads this repo by
-  path. The runtime data lives in `data/`: `data/assets/` (the ring MJCF) and `data/models/` (the brains that
+- **There is no `training/` folder here any more.** The PoBoxUnreal task trainer that replaced it was retired on
+  2026-12-02. New R1 brains are trained with `../PoPunkouterSoftware/docs/unite/tools/unite_train.py`; legacy
+  brains stay as they are (grandfathered). The runtime data lives in `data/`: `data/assets/` (the ring MJCF) and `data/models/` (the brains that
   `agents/registry.json` lists). The runtime helpers are in `tools/`: the contract loader and header generator, the
   golden export for the C++ parity test, and the policy inventory guard. A local, untracked `training/` (old runs or
   `.venv`) is a leftover and is gitignored. Run new model or behaviour training in PoPunkouterSoftware.

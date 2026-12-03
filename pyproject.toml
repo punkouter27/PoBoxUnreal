@@ -1,7 +1,7 @@
 [project]
 name = "poboxunreal"
 version = "0.1.0"
-description = "PoBoxUnreal: runtime tools, checks and tests (the Unreal project builds with UnrealBuildTool; training lives in PoPunkouterSoftware/docs/unite/tasks/poboxunreal)"
+description = "PoBoxUnreal: runtime tools, checks and tests (the Unreal project builds with UnrealBuildTool; training is done with PoPunkouterSoftware/docs/unite/tools/unite_train.py)"
 requires-python = ">=3.12"
 
 [dependency-groups]
