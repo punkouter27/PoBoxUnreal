@@ -156,9 +156,10 @@ def contract_errors(c: dict, entry: dict) -> list[str]:
     if int(c.get("contract_version", 0)) != CONTRACT_MAJOR:
         E.append(f"contract_version {c.get('contract_version')} != {CONTRACT_MAJOR} (this app targets UNITE v3)")
     d = derived_hashes(c)
+    entry_hashes = entry.get("hashes") if isinstance(entry.get("hashes"), dict) else entry
     for k in ("interface_sha256", "morphology_sha256", "physics_sha256"):
-        if c["hashes"][k] != entry[k]:
-            E.append(f"{k}: contract states {c['hashes'][k][:16]}, lock pins {entry[k][:16]}")
+        if c["hashes"][k] != entry_hashes[k]:
+            E.append(f"{k}: contract states {c['hashes'][k][:16]}, lock pins {entry_hashes[k][:16]}")
         if d[k] != c["hashes"][k]:
             E.append(
                 f"{k}: contract blocks hash to {d[k][:16]}, contract states {c['hashes'][k][:16]} (edited by hand?)"
