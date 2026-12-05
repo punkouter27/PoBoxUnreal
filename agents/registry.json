@@ -1,5 +1,23 @@
 {
   "_comment": "Every .onnx in this repo (R22, R23). The Unreal loader treats a brain as OWN only if its policy_sha256 is listed here; anything else is foreign and needs sidecar portable:true (R41).",
   "app": "PoBoxUnreal",
-  "policies": []
+  "policies": [
+    {
+      "name": "worm3_crawl_v1",
+      "path": "data/models/worm3_crawl_v1/policy.onnx",
+      "app": "UNITE",
+      "creature": "worm3",
+      "skill": "crawl",
+      "tier": "release",
+      "n_obs": 67,
+      "n_action": 12,
+      "interface_sha256_16": "63fc6fb1e7f0545b",
+      "policy_sha256": "ed58c3056bc6364727617296aac22dbac54b33725cb049917fa8280feb7af1a4",
+      "status": "release",
+      "portable": true,
+      "robot_ready": false,
+      "morphology_sha256_16": "d2e37e9836d3c4cf",
+      "source": "shared brain store (R44), copied by PoPunkouterSoftware Export to repo"
+    }
+  ]
 }

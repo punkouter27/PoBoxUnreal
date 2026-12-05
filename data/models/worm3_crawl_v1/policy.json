@@ -1,0 +1,31 @@
+{
+  "policy_name": "policy",
+  "creature": "worm3",
+  "n_obs": 67,
+  "n_action": 12,
+  "opset": 17,
+  "input": "obs[1, 67]",
+  "output": "actions[1, 12]",
+  "interface_sha256": "63fc6fb1e7f0545b2f25bf13db4bbc0a901c9d74b2ed5d5d0909162c98d1f8c2",
+  "interface_sha256_16": "63fc6fb1e7f0545b",
+  "morphology_sha256": "d2e37e9836d3c4cf82e9f05da783729680230ed15f03f5272f3b34c6b6103470",
+  "physics_sha256": "1a51633ee6bd284bc691eeeda78a7bc05bc889eacfd62ecac1d54b88fa81fa28",
+  "policy_sha256": "ed58c3056bc6364727617296aac22dbac54b33725cb049917fa8280feb7af1a4",
+  "mujoco": "4.1.0",
+  "contract_version": 3,
+  "unite_version": "v3.2",
+  "contract_path": "PoPunkouterSoftware/docs/unite/creatures/worm3/contract.json",
+  "status": "conforming",
+  "training_card": "policy.training.json",
+  "training_card_sha256": "224cb7fc79cc8e1dd0f9f69c1605fa5200a2fa42871a4328626416857f6f1c96",
+  "envelope_version": 3,
+  "envelope_sha256_16": "0737a8a42619113c",
+  "tier": "release",
+  "skill": "crawl",
+  "portable": true,
+  "not_portable_reasons": [],
+  "robot_ready": false,
+  "not_robot_ready_reasons": [
+    "tier 'release' is not 'robot'; a physical robot needs tier robot (R43)"
+  ]
+}
