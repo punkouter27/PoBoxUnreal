@@ -4,7 +4,7 @@
   "policies": [
     {
       "name": "worm3_crawl_v1",
-      "path": "data/models/worm3_crawl_v1/policy.onnx",
+      "path": "unite/brains/worm3_crawl_v1/policy.onnx",
       "app": "UNITE",
       "creature": "worm3",
       "skill": "crawl",

@@ -49,7 +49,7 @@ UNITE (../PoPunkouterSoftware/docs/unite, read only)      this repo
   creature.xml ──R3 mount──► data/assets/ring.xml ──► tools/fingerprint.py ──► Content/Data/ring_fingerprint.json
                              tools/duel_scene.py (red_ + blue_) ──► Saved/PoBox/mjcf ──URLab import──► L_Ring
   unite_train.py (--skill stand|footwork, --backend warp) ──► unite_eval.py (10 corners) ──► verify_policy.py ──► brains.py publish
-                                 └─► data/models/<brain>/{.onnx, .json sidecar, .training.json card, train_log.csv}
+                                 └─► unite/brains/<brain>/{.onnx, .json sidecar, .training.json card, train_log.csv}
 Unreal: URLab steps MuJoCo ──► UBoxController (R15 write-back, 131 obs, NNE, 10 ms delay line) ──► d->ctrl
         snapshot xpos/xquat ──► BoxConvert (one conversion) ──► SK_unitree_r1_a5_Proxy ──► RTG ──► Mannequin
 ```
@@ -73,15 +73,15 @@ powershell -File Scripts\setup_urlab.ps1                      # vendor URLab (ef
 Training does not happen in this repo (owner decision, 2026-12-01). Every model and behaviour is trained centrally
 with UNITE. The PoBoxUnreal task trainer was retired on 2026-12-02; new R1 brains are trained with
 `../PoPunkouterSoftware/docs/unite/tools/unite_train.py` (legacy brains stay as they are, grandfathered). Exported brains come back to
-`data/models/<brain>/` with an `agents/registry.json` entry, or arrive through the shared brain store (R44). This app
+`unite/brains/<brain>/` (PoPunkouterSoftware Step 6, "Export to repo") with an `agents/registry.json` entry, or arrive through the shared brain store (R44). This app
 only loads them:
 
 ```powershell
 powershell -File Scripts\accept_brain.ps1 -Brain <x.onnx>   # does this app load that brain unchanged?
 ```
 
-Runtime data lives in `data/`: `data/assets/` holds the ring MJCF, and `data/models/` holds the brains the registry
-lists. The Python helpers the runtime and CI need are in `tools/`.
+Runtime data lives in `data/assets/` (the ring MJCFs); UNITE brain packages live in `unite/brains/<brain>/`, listed
+in the registry. The Python helpers the runtime and CI need are in `tools/`.
 
 See [AGENTS.md](AGENTS.md) (rules), [docs/PRD.md](docs/PRD.md) (requirements) and
 [docs/ROADMAP.md](docs/ROADMAP.md) (what comes next). Third-party content: URLab (vendored), UE5 Mannequin (Epic, engine

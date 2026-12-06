@@ -1,6 +1,6 @@
 {
   "repo": "PoBoxUnreal",
-  "brains_dir": "data/models",
+  "brains_dir": "unite/brains",
   "index": "agents/registry.json",
   "runtime_lang": "cpp",
   "out_dir": "Source/PoBoxUnreal/Unite",

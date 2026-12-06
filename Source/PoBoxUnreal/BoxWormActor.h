@@ -2,7 +2,7 @@
 
 // UNITE worm3 actor on the PoBoxUnreal boxing ring floor (RULES.md R3, R6-R14, R16, R32, R41, R47).
 // MuJoCo 4.1.0 compiles data/assets/ring_worm.xml directly (mounting UNITE's unmodified worm3/creature.xml on the
-// ring floor), steps at 200 Hz (0.005 s), and queries the verified ONNX brain (data/models/worm3_crawl_v1/policy.onnx)
+// ring floor), steps at 200 Hz (0.005 s), and queries the verified ONNX brain (unite/brains/worm3_crawl_v1/policy.onnx)
 // at 50 Hz through NNERuntimeORTCpu using UniteContract_worm3::BuildObs / MapAction from Unite/worm3.gen.h.
 // Because worm3 is a primitive creature with no skin.glb (R47), each MuJoCo geom is rendered directly from d->geom_xpos
 // / d->geom_xmat via BoxConvert onto Chaos-free static mesh primitives.
@@ -33,7 +33,7 @@ public:
 
 	/** Relative to ProjectDir (overridden by -BoxWormBrain=<path>). */
 	UPROPERTY(EditAnywhere, Category = "PoBox|Worm")
-	FString BrainOnnxPath = TEXT("data/models/worm3_crawl_v1/policy.onnx");
+	FString BrainOnnxPath = TEXT("unite/brains/worm3_crawl_v1/policy.onnx");
 
 	/** Heading-frame crawl speed command (m/s, clamped to the card's vx range [0.08, 0.15]). */
 	UPROPERTY(EditAnywhere, Category = "PoBox|Worm")

@@ -87,7 +87,7 @@ whether a brain can be used anywhere else, and all four are enforced, not docume
 | the pinned shape + hashes | `contracts.lock.json` (re-pin with a deliberate script run, never by hand) |
 | the one source of interface numbers | `tools/contract.py` (Python) and the header it generates, `Source/PoBoxUnreal/BoxContract.gen.h` (C++) |
 | the export gate | `PoPunkouterSoftware/docs/unite/tools/unite_train.py` export → `verify_policy.py <onnx> --creature unitree_r1_a5 --check --write --require-card` |
-| the runtime data | `data/` (`data/assets/ring.xml`, `data/models/<brain>/` brains listed in `agents/registry.json`) |
+| the runtime data | `data/assets/` (`ring.xml`, `ring_worm.xml`) and `unite/brains/<brain>/` (UNITE brain packages, listed in `agents/registry.json`) |
 | the runtime refusal | `Source/PoBoxUnreal/BoxPolicy.cpp` (sidecar + lock, R14; foreign brains must be `portable`, R41) |
 | the policy inventory | `agents/registry.json` |
 | the reference builder + goldens | `PoPunkouterSoftware/docs/unite/tools/role_obs.py`, `PoPunkouterSoftware/docs/unite/creatures/*/golden_role_obs.npz` |
@@ -130,8 +130,8 @@ other Po app does not use it.
   retrained or re-exported here.
 - **There is no `training/` folder here any more.** The PoBoxUnreal task trainer that replaced it was retired on
   2026-12-02. New R1 brains are trained with `../PoPunkouterSoftware/docs/unite/tools/unite_train.py`; legacy
-  brains stay as they are (grandfathered). The runtime data lives in `data/`: `data/assets/` (the ring MJCF) and `data/models/` (the brains that
-  `agents/registry.json` lists). The runtime helpers are in `tools/`: the contract loader and header generator, the
+  brains stay as they are (grandfathered). The runtime data lives in `data/assets/` (the ring MJCFs); UNITE brain packages live in `unite/brains/<brain>/`
+  (the one UNITE folder every consumer repo uses, R52; Step 6 "Export to repo" writes there) and `agents/registry.json` lists them. The runtime helpers are in `tools/`: the contract loader and header generator, the
   golden export for the C++ parity test, and the policy inventory guard. A local, untracked `training/` (old runs or
   `.venv`) is a leftover and is gitignored. Run new model or behaviour training in PoPunkouterSoftware.
 - **Read UNITE by path.** Never copy UNITE files into this repo; repos share no code.
