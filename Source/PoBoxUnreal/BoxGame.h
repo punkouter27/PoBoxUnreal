@@ -18,6 +18,7 @@
 #include "BoxGame.generated.h"
 
 class ABoxCreatureVisual;
+class ABoxWormActor;
 class UBoxController;
 class USoundBase;
 class UAudioComponent;
@@ -48,6 +49,8 @@ public:
 	UBoxController* GetBoxController() const;
 	const FBoxBout& GetBout() const { return Bout; }
 	bool IsBoutRunning() const { return bBoutRunning; }
+	bool IsWormMode() const { return bWormMode; }
+	ABoxWormActor* GetWormActor() const { return WormActor.Get(); }
 	bool IsCameraAuto() const { return bCamAuto; }
 	EBoxShot GetShot() const { return Shot; }
 	int32 GetSoundsPlayed() const { return SoundsPlayed; }
@@ -85,6 +88,8 @@ private:
 	void TickSounds();
 	void Play(USoundBase* S, const FVector& At, float Volume);
 	void RunSelfTest(float DeltaTime);
+	void UpdateWormCamera(float DeltaTime);
+	void RunWormDemo();
 	FVector FighterUE(int32 i) const;
 
 	TWeakObjectPtr<ABoxCreatureVisual> Visual;	// red (the player's fighter)
@@ -134,6 +139,16 @@ private:
 	double SelfTestT = 0.0;
 	int32 SelfTestStage = 0;
 	int32 ShotIndex = 0;
+
+	// -BoxWorm / -BoxWormDemo
+	bool bWormMode = false;
+	bool bWormDemo = false;
+	TWeakObjectPtr<ABoxWormActor> WormActor;
+	int32 WormWarmupFrames = 0;
+	int32 WormCapturedFrames = 0;
+	int32 WormTotalFrames = 300;
+	bool bWormShotPending = false;
+	FString WormCaptureDir;
 };
 
 UCLASS()
@@ -151,6 +166,7 @@ private:
 	void DrawDiag();
 	void DrawControls();
 	void DrawBout();
+	void DrawWormHUD();
 	void Panel(float X, float Y, float W, float H, const FLinearColor& C);
 	void Text(const FString& S, float X, float Y, const FLinearColor& C, float Scale = 1.f);
 	void TextC(const FString& S, float Cx, float Y, const FLinearColor& C, float Scale = 1.f);

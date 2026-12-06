@@ -5,22 +5,34 @@
 #include "BoxController.h"
 #include "BoxConvert.h"
 #include "BoxCreatureVisual.h"
+#include "BoxWormActor.h"
 #include "Camera/CameraActor.h"
 #include "Camera/CameraComponent.h"
 #include "Components/AudioComponent.h"
 #include "Engine/Canvas.h"
 #include "Engine/Engine.h"
+#include "Engine/GameViewportClient.h"
 #include "EngineUtils.h"
 #include "GameFramework/SpectatorPawn.h"
+#include "HAL/FileManager.h"
 #include "HAL/PlatformMisc.h"
 #include "InputCoreTypes.h"
 #include "Kismet/GameplayStatics.h"
+#include "Misc/CommandLine.h"
+#include "Misc/FileHelper.h"
+#include "Misc/Paths.h"
+#include "PoBoxThirdParty.h"
+#include "PoBoxUnreal.h"
 #include "RenderCore.h"
 #include "RHI.h"
-#include "Misc/CommandLine.h"
-#include "PoBoxUnreal.h"
 #include "Sound/SoundBase.h"
 #include "Sound/SoundWave.h"
+#include "UnrealClient.h"
+POBOX_MUJOCO_INCLUDES_START
+#include "MuJoCo/Core/AMjManager.h"
+#include "MuJoCo/Core/MjArticulation.h"
+#include "MuJoCo/Core/MjPhysicsEngine.h"
+POBOX_MUJOCO_INCLUDES_END
 
 namespace
 {
@@ -61,8 +73,50 @@ void ABoxPlayerController::BeginPlay()
 		SetViewTarget(Camera.Get());
 	}
 	bSelfTest = FParse::Param(FCommandLine::Get(), TEXT("BoxSelfTest"));
+	bWormDemo = FParse::Param(FCommandLine::Get(), TEXT("BoxWormDemo"));
+	bWormMode = bWormDemo || FParse::Param(FCommandLine::Get(), TEXT("BoxWorm"));
 	if (FParse::Param(FCommandLine::Get(), TEXT("BoxDiag"))) { bShowDiag = true; bShowHome = false; }
 	SetInputMode(FInputModeGameAndUI().SetHideCursorDuringCapture(false));
+
+	if (bWormMode)
+	{
+		bShowHome = false;
+		bCamAuto = false;
+		bShowMouseCursor = !bWormDemo;
+		// Pause the R1 duel simulation and hide the R1s so the boxing ring canvas belongs to worm3.
+		if (AAMjManager* Mgr = AAMjManager::Instance; Mgr && Mgr->PhysicsEngine)
+		{
+			Mgr->PhysicsEngine->bIsPaused = true;
+		}
+		for (TActorIterator<AMjArticulation> It(GetWorld()); It; ++It) It->SetActorHiddenInGame(true);
+		for (TActorIterator<ABoxCreatureVisual> It(GetWorld()); It; ++It)
+		{
+			It->SetShowProxy(false);
+			It->SetShowDisplay(false);
+			It->SetActorHiddenInGame(true);
+		}
+		FActorSpawnParameters WP;
+		WP.Name = TEXT("UniteWorm3");
+		WormActor = GetWorld()->SpawnActor<ABoxWormActor>(ABoxWormActor::StaticClass(), FTransform::Identity, WP);
+		if (WormActor.IsValid() && bWormDemo)
+		{
+			WormActor->bExternalStep = true;
+			int32 FramesOverride = 0;
+			if (FParse::Value(FCommandLine::Get(), TEXT("WormFrames="), FramesOverride) && FramesOverride > 0)
+			{
+				WormTotalFrames = FramesOverride;
+			}
+			WormCaptureDir = FPaths::ConvertRelativePathToFull(FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("WormCapture")));
+			IFileManager::Get().DeleteDirectory(*WormCaptureDir, false, true);
+			IFileManager::Get().MakeDirectory(*WormCaptureDir, true);
+			UE_LOG(LogPoBox, Display, TEXT("[BoxWormDemo] recording %d frames (25 fps = %.1f s) into %s"),
+				WormTotalFrames, WormTotalFrames * 0.04, *WormCaptureDir);
+		}
+		if (Camera.IsValid())
+		{
+			Camera->GetCameraComponent()->SetFieldOfView(50.f);
+		}
+	}
 
 	// the venue's sounds (CC0: Kenney, Freesound via PoBox; credits in Art/Source)
 	SndBell = LoadSound(TEXT("/Game/Project/Audio/Real/A_lapBell.A_lapBell"));
@@ -187,6 +241,19 @@ double ABoxPlayerController::FrameMsP95() const
 void ABoxPlayerController::PlayerTick(float DeltaTime)
 {
 	Super::PlayerTick(DeltaTime);
+	if (bWormMode)
+	{
+		for (TActorIterator<AMjArticulation> It(GetWorld()); It; ++It) It->SetActorHiddenInGame(true);
+		for (TActorIterator<ABoxCreatureVisual> It(GetWorld()); It; ++It)
+		{
+			It->SetShowProxy(false);
+			It->SetShowDisplay(false);
+			It->SetActorHiddenInGame(true);
+		}
+		UpdateWormCamera(DeltaTime);
+		if (bWormDemo) RunWormDemo();
+		return;
+	}
 	if (!Visual.IsValid()) Visual = VisualOf(TEXT("red_"));
 	if (Visuals.Num() < 2) { Visuals.Reset(); for (TActorIterator<ABoxCreatureVisual> It(GetWorld()); It; ++It) Visuals.Add(*It); }
 
@@ -430,6 +497,64 @@ void ABoxPlayerController::RunSelfTest(float DeltaTime)
 	}
 }
 
+// ----------------------------------------------------------------------------------------------------------- worm demo
+
+void ABoxPlayerController::UpdateWormCamera(float DeltaTime)
+{
+	if (!Camera.IsValid() || !WormActor.IsValid()) return;
+	const FVector WormPos = WormActor->GetWormPositionUE();
+	// Low ringside 3/4 tracking camera: frames the crawling worm in the lower-center foreground with the
+	// boxing ring canvas, all three rope lines, corner posts, and arena stands clearly visible behind it.
+	const double T = WormActor->GetSimTime();
+	const double SweepAlpha = FMath::Clamp(T / 12.0, 0.0, 1.0);
+	const double AzimuthRad = FMath::DegreesToRadians(FMath::Lerp(34.0, 56.0, SweepAlpha));
+	const double DistCm = 155.0;
+	const FVector Offset(FMath::Cos(AzimuthRad) * DistCm, FMath::Sin(AzimuthRad) * DistCm, 26.0);
+	const FVector CamPos = FVector(WormPos.X, WormPos.Y, 0.0) + Offset;
+	const FVector LookAt = FVector(WormPos.X - 8.0, WormPos.Y, 22.0);
+	Camera->SetActorLocationAndRotation(CamPos, FRotationMatrix::MakeFromX(LookAt - CamPos).Rotator());
+}
+
+void ABoxPlayerController::RunWormDemo()
+{
+	if (!WormActor.IsValid() || !WormActor->IsReady()) return;
+
+	// Warm up rendered frames so auto-exposure, shaders, and textures settle before frame 0.
+	if (WormWarmupFrames < 30)
+	{
+		++WormWarmupFrames;
+		return;
+	}
+
+	if (bWormShotPending)
+	{
+		if (FScreenshotRequest::IsScreenshotRequested()) return;
+		bWormShotPending = false;
+		++WormCapturedFrames;
+		if (WormCapturedFrames >= WormTotalFrames)
+		{
+			UE_LOG(LogPoBox, Display, TEXT("[BoxWormDemo] PASS: brain=%s policy_loaded=%d sim_s=%.2f moved_m=%.3f policy_steps=%llu frames=%d dir=%s"),
+				*WormActor->GetBrainName(),
+				WormActor->IsPolicyLoaded() ? 1 : 0,
+				WormActor->GetSimTime(),
+				WormActor->GetMovedMeters(),
+				(unsigned long long)WormActor->GetPolicySteps(),
+				WormCapturedFrames,
+				*WormCaptureDir);
+			FPlatformMisc::RequestExit(false);
+			return;
+		}
+		// Advance exactly 0.04 s = 8 MuJoCo physics steps = 2 policy ticks -> 25 fps at 1.0x real-time speed.
+		WormActor->StepFixed(0.04);
+		UpdateWormCamera(0.04f);
+		return;
+	}
+
+	const FString FramePath = FPaths::Combine(WormCaptureDir, FString::Printf(TEXT("frame_%04d.png"), WormCapturedFrames));
+	FScreenshotRequest::RequestScreenshot(FramePath, true, false);
+	bWormShotPending = true;
+}
+
 // ----------------------------------------------------------------------------------------------------------- HUD
 
 void ABoxHUD::Panel(float X, float Y, float W, float H, const FLinearColor& C)
@@ -633,11 +758,30 @@ void ABoxHUD::DrawControls()
 		FLinearColor(0.85f, 0.85f, 0.9f, 0.85f), 0.8f);
 }
 
+void ABoxHUD::DrawWormHUD()
+{
+	const ABoxPlayerController* PC = Cast<ABoxPlayerController>(GetOwningPlayerController());
+	const ABoxWormActor* W = PC ? PC->GetWormActor() : nullptr;
+	const float CanvasW = Canvas->ClipX, CanvasH = Canvas->ClipY;
+	Panel(24, 20, 560, 102, FLinearColor(0.02f, 0.03f, 0.05f, 0.82f));
+	Panel(24, 20, 6, 102, FLinearColor(0.22f, 0.78f, 0.60f, 1.f));
+	Text(TEXT("PoBoxUnreal  ·  UNITE v3.2 WORM3"), 42, 28, FLinearColor::White, 1.15f);
+	if (W)
+	{
+		Text(FString::Printf(TEXT("Brain: %s"), *W->GetStatusLine()), 42, 62, FLinearColor(0.75f, 0.92f, 0.86f), 0.85f);
+		Text(FString::Printf(TEXT("Sim: %.1f s   ·   Crawled: %.2f m   ·   Policy: %llu steps (50 Hz)"),
+			W->GetSimTime(), W->GetMovedMeters(), (unsigned long long)W->GetPolicySteps()),
+			42, 88, Ink, 0.85f);
+	}
+	Text(TEXT(POBOX_BUILD_VERSION), CanvasW - 92, CanvasH - 42, FLinearColor(0.75f, 0.75f, 0.8f), 1.0f);
+}
+
 void ABoxHUD::DrawHUD()
 {
 	Super::DrawHUD();
 	const ABoxPlayerController* PC = Cast<ABoxPlayerController>(GetOwningPlayerController());
 	if (!PC || !Canvas) return;
+	if (PC->IsWormMode()) { DrawWormHUD(); return; }
 	if (PC->bShowHome) { DrawCorners(); return; }
 	DrawBout();
 	if (PC->bShowDiag) DrawDiag();
