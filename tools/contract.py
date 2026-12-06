@@ -472,9 +472,10 @@ def check() -> list[str]:
             E.append(f"{HEADER_PATH.name} is stale: run contract.py --header")
     elif header:
         hh = header_hashes(header)
+        entry_hashes = entry.get("hashes", entry)
         for k, v in hh.items():
-            if v != entry[k]:
-                E.append(f"{HEADER_PATH.name} {k} {str(v)[:16]} != lock {entry[k][:16]}")
+            if v != entry_hashes[k]:
+                E.append(f"{HEADER_PATH.name} {k} {str(v)[:16]} != lock {entry_hashes[k][:16]}")
     return E
 
 
