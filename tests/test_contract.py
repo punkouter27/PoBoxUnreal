@@ -29,7 +29,8 @@ def test_header_hashes_equal_lock():
 
 def test_tampered_lock_fails(tmp_path, monkeypatch):
     lock = json.loads(contract.LOCK_PATH.read_text(encoding="utf-8"))
-    lock["creatures"][0]["interface_sha256"] = "0" * 64
+    entry = lock["creatures"][0]
+    (entry["hashes"] if isinstance(entry.get("hashes"), dict) else entry)["interface_sha256"] = "0" * 64
     p = tmp_path / "contracts.lock.json"
     p.write_text(json.dumps(lock), encoding="utf-8")
     monkeypatch.setattr(contract, "LOCK_PATH", p)

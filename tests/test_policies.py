@@ -36,12 +36,14 @@ def test_a_foreign_sidecar_is_flagged(tmp_path):
 
 def test_registry_entries():
     reg = json.loads(policy_guard.REGISTRY.read_text(encoding="utf-8"))
-    lock = contract.lock_entry()
     assert reg["app"] == "PoBoxUnreal"
     for p in reg["policies"]:
         path = contract.ROOT / p["path"]
         assert path.is_file() and "\\" not in p["path"]
-        assert p["app"] == "PoBoxUnreal" and p["n_obs"] == 131 and p["n_action"] == 28
+        lock = contract.lock_entry(p.get("creature", contract.CREATURE))  # its creature must be in the lock
+        assert (p["n_obs"], p["n_action"]) == (lock["n_obs"], lock["n_action"])
+        if p["app"] != "PoBoxUnreal":  # a brain trained elsewhere loads only when portable (R41)
+            assert p["portable"] is True and p["status"] in ("release", "robot")
         if p["status"] != "legacy":  # legacy brains are fenced: an older contract's hash, refused at load (R14/R46)
             assert p["interface_sha256_16"] == lock["interface_sha256_16"]
         assert p["policy_sha256"] == hashlib.sha256(path.read_bytes()).hexdigest()

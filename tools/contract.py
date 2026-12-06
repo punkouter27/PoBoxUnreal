@@ -110,11 +110,22 @@ def read_lock() -> dict:
     return json.loads(LOCK_PATH.read_text(encoding="utf-8"))
 
 
+def _flat(e: dict) -> dict:
+    """A lock entry with its hashes at the top level. emit_contract.py's lock_version 2 nests them under "hashes"
+    (adopt_creature.py writes that form); the older --pin form has them flat. Both read the same here."""
+    return {**e, **e["hashes"]} if isinstance(e.get("hashes"), dict) else dict(e)
+
+
 def lock_entry(creature: str = CREATURE) -> dict:
     for e in read_lock()["creatures"]:
         if e["id"] == creature:
-            return e
+            return _flat(e)
     raise ContractError(f"{creature} is not in {LOCK_PATH.name}")
+
+
+def lock_interfaces() -> set[str]:
+    """Every creature's interface_sha256 in the lock: a brain for any locked creature conforms (R13)."""
+    return {_flat(e)["interface_sha256"] for e in read_lock()["creatures"]}
 
 
 def _raw_contract(creature: str) -> dict:
@@ -438,8 +449,9 @@ def check() -> list[str]:
     except ContractError as e:
         return [str(e)]
     entry = lock_entry()
-    if lock.get("contract_version") != CONTRACT_MAJOR:
-        E.append(f"lock contract_version {lock.get('contract_version')} != {CONTRACT_MAJOR}")
+    major = lock.get("contract_version", entry.get("contract_version"))  # lock_version 2 keeps it per creature
+    if major != CONTRACT_MAJOR:
+        E.append(f"lock contract_version {major} != {CONTRACT_MAJOR}")
     try:
         import mujoco
 

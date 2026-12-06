@@ -48,4 +48,4 @@ jobs:
         run: python -m pytest -q tests
 
       - name: The Unreal brain inventory names only conforming brains
-        run: python -c "import json; pin=json.load(open('contracts.lock.json'))['creatures'][0]['interface_sha256_16']; r=json.load(open('agents/registry.json')); a=r.get('agents', r.get('policies', [])); bad=[x['name'] for x in a if x.get('interface_sha256_16')!=pin]; assert not bad, bad; print(len(a), 'brains, all on the locked interface', pin)"
+        run: python -c "import json; pins={e.get('hashes', e)['interface_sha256_16'] for e in json.load(open('contracts.lock.json'))['creatures']}; r=json.load(open('agents/registry.json')); a=r.get('agents', r.get('policies', [])); bad=[x['name'] for x in a if x.get('interface_sha256_16') not in pins]; assert not bad, bad; print(len(a), 'brains, all on a locked interface', sorted(pins))"

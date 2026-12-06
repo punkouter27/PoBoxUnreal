@@ -45,7 +45,7 @@ def legacy_shas() -> set[str]:
 def problems(
     onnx: Path, lock_entry: dict | None = None, shas: set[str] | None = None, legacy: set[str] | None = None
 ) -> list[str]:
-    lock_entry = lock_entry or contract.lock_entry()
+    allowed = {lock_entry["interface_sha256"]} if lock_entry else contract.lock_interfaces()
     shas = registry_shas() if shas is None else shas
     legacy = legacy_shas() if legacy is None else legacy
     E = []
@@ -56,7 +56,7 @@ def problems(
         E.append("no sidecar (R10/R23)")
     else:
         sc = json.loads(sidecar.read_text(encoding="utf-8"))
-        if sc.get("interface_sha256") != lock_entry["interface_sha256"] and sc.get("policy_sha256") not in legacy:
+        if sc.get("interface_sha256") not in allowed and sc.get("policy_sha256") not in legacy:
             E.append(f"sidecar interface_sha256 {str(sc.get('interface_sha256'))[:16]} matches no contract in the lock")
         digest = hashlib.sha256(onnx.read_bytes()).hexdigest()
         if sc.get("policy_sha256") != digest:
