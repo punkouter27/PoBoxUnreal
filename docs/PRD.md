@@ -148,7 +148,7 @@ The PoRaceUnreal layout, this repo's own code, URLab vendored with its patch.
   R41 foreign refusal, 50 Hz policy, `/diag`, the home corners, and a ring/arena built in headless Blender
   (5.3) with PoBox's CC0 textures and audio brought over.
 - **E.** Python + C++ tests, one `.github/workflows/deploy.yml` (GitHub-hosted), `AGENTS.md` with the
-  UNITE section, `CLAUDE.md`, `README.md`, `agents/registry.json`, and engine-render screenshots in
+  UNITE section, `README.md`, `agents/registry.json`, and engine-render screenshots in
   `SCREENSHOTS/`.
 
 **Acceptance criteria** (each reported PASS / FAIL / NOT VERIFIED with evidence):

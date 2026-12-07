@@ -34,7 +34,8 @@ try {
     # the brains these two steps check: every registry entry that is not legacy (a legacy brain predates the current
     # contract and is refused by design, R22). None current = N/A, said out loud, never silently green.
     $reg = Get-Content (Join-Path $Root "agents\registry.json") -Raw | ConvertFrom-Json
-    $current = @(@($reg.policies) + @($reg.agents) | Where-Object { $_ -and $_.status -ne 'legacy' } | ForEach-Object { Join-Path $Root $_.path })
+    $currentEntries = @(@($reg.policies) + @($reg.agents) | Where-Object { $_ -and $_.status -ne 'legacy' })
+    $current = @($currentEntries | ForEach-Object { Join-Path $Root $_.path })
     Step "Training card valid (R39; NOT PORTABLE expected below tier release)" {
         if (-not $current) { Write-Host "N/A: no current brain (all registered brains are legacy)"; $global:LASTEXITCODE = 0; return }
         $bad = 0
@@ -45,9 +46,14 @@ try {
         $global:LASTEXITCODE = $bad
     }
     Step "Sidecar matches the contract (R14)" {
-        if (-not $current) { Write-Host "N/A: no current brain (all registered brains are legacy)"; $global:LASTEXITCODE = 0; return }
+        if (-not $currentEntries) { Write-Host "N/A: no current brain (all registered brains are legacy)"; $global:LASTEXITCODE = 0; return }
         $bad = 0
-        foreach ($o in $current) { & uv @Py "$U\verify_policy.py" $o --creature unitree_r1_a5 --verify-sidecar; if ($LASTEXITCODE) { $bad++ } }
+        foreach ($entry in $currentEntries) {
+            $o = Join-Path $Root $entry.path
+            $creature = if ($entry.creature) { $entry.creature } else { "unitree_r1_a5" }
+            & uv @Py "$U\verify_policy.py" $o --creature $creature --verify-sidecar
+            if ($LASTEXITCODE) { $bad++ }
+        }
         $global:LASTEXITCODE = $bad
     }
     Step "Python tests (lock, header, world, R23/R39 inventory)" { & uv @Py -m pytest -q }
