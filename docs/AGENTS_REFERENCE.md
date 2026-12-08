@@ -119,7 +119,9 @@ other Po app does not use it.
   interface or physics hash. Never retrain or re-export a brain here.
 - **No `training/` folder here.** Runtime assets live in `data/assets/`, UNITE brains in `unite/brains/<brain>/`
   (listed in `agents/registry.json`), and runtime helpers/checks in `tools/`.
-- **Read UNITE by path.** Never copy UNITE files into this repo; repos share no code.
+- **Run UNITE from the deployed copy (owner, 2026-12-08).** A Complete model and brain are physically deployed into
+  this repo by PoPunkouterSoftware Step 6 (`unite/models/<id>/`, `unite/brains/<brain>/`) and run from there, never from
+  `../PoPunkouterSoftware`; never hand-edit the copies (UNITE R26/R27). Repos share no code.
 - **No contract, no training.** If a creature has no contract in `docs/unite/creatures/`, stop and report it (R28).
   Known gap: PoBox's eight boxers (21-joint rigs) have no UNITE contract.
 - **Legacy brains** already shipped stay runnable and fenced as `legacy`; never migrate or promote them.

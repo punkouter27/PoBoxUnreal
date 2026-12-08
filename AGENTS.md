@@ -10,7 +10,7 @@ See [docs/AGENTS_REFERENCE.md](docs/AGENTS_REFERENCE.md) for full commands, cont
 - **No local training.** Every model and brain is trained in `PoPunkouterSoftware` (`/global/training` or
   `docs/unite/tools/unite_train.py`) and delivered to `unite/brains/<brain>/` (listed in `agents/registry.json`).
   Never retrain, re-export, or hand-patch a brain here.
-- **No shared code across repos.** Read UNITE data at `../PoPunkouterSoftware/docs/unite` by path (never copy or import).
+- **No shared code across repos.** Deployed UNITE models and brains are physically copied into this repo (`unite/models/<id>/`, `unite/brains/<brain>/`, by PoPunkouterSoftware Step 6 only) and run from those copies, never from `../PoPunkouterSoftware` (UNITE R26/R27, owner 2026-12-08); never hand-edit the copies or import UNITE code.
   Pin hashes in `contracts.lock.json`; generate headers via `tools/contract.py` or `adopt_creature.py`.
 - **Strict UNITE compliance.** Plain-MLP ONNX (no graph normalization), role-ordered contract interface (131/28 humanoid,
   67/12 worm), valid sidecar + training card + `train_log.csv`. Runtime refuses mismatched hashes or non-portable foreign
