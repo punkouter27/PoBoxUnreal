@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>System status · PoBoxUnreal</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="po-header">
+    <a class="po-title" href="/">PoBoxUnreal</a>
+    <nav><a href="/">Home</a><a href="https://github.com/punkouter27/PoBoxUnreal">Source</a></nav>
+  </header>
+
+  <main>
+    <h1>System status</h1>
+    <p class="tagline">This site is static: no API or database. These checks cover the build that is live.</p>
+    <table class="diag" aria-label="Checks">
+      <thead><tr><th>Check</th><th>Result</th><th>Detail</th></tr></thead>
+      <tbody id="checks"><tr><td colspan="3">Checking…</td></tr></tbody>
+    </table>
+  </main>
+
+  <footer class="po-version" id="po-version"></footer>
+  <script src="site.js"></script>
+</body>
+</html>

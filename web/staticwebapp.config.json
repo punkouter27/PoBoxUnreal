@@ -1,0 +1,13 @@
+{
+  "routes": [
+    { "route": "/diag", "rewrite": "/diag.html" },
+    { "route": "/version.json", "headers": { "cache-control": "no-store" } }
+  ],
+  "responseOverrides": { "404": { "rewrite": "/index.html", "statusCode": 404 } },
+  "globalHeaders": {
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+    "Referrer-Policy": "strict-origin-when-cross-origin",
+    "Content-Security-Policy": "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'self'; frame-ancestors 'none'"
+  }
+}

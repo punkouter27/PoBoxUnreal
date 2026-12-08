@@ -4,7 +4,8 @@ name: Checks
 # Python tests, and the contract checks that run from the repo alone (R26: CI runs from contracts.lock.json; UNITE is not
 # checked out, so its parity tests skip and the lock/header checks run in lock-only mode). The Unreal project is built
 # and its automation tests run locally (Scripts/verify_all.ps1 -Unreal): GitHub's runners have no Unreal Engine.
-# Nothing is deployed yet: PoBoxUnreal has no web surface in the first attempt (docs/ROADMAP.md).
+# Master pushes then build the static showcase (web/build.py: engine-render screenshots, /diag) and deploy it to Azure
+# Static Web App swa-poboxunreal (Free), confirming the live X-Commit. Repo secret: AZURE_STATIC_WEB_APPS_API_TOKEN.
 on:
   push:
     branches: [master]
@@ -49,3 +50,31 @@ jobs:
 
       - name: The Unreal brain inventory names only conforming brains
         run: python -c "import json; pins={e.get('hashes', e)['interface_sha256_16'] for e in json.load(open('contracts.lock.json'))['creatures']}; r=json.load(open('agents/registry.json')); a=r.get('agents', r.get('policies', [])); bad=[x['name'] for x in a if x.get('interface_sha256_16') not in pins]; assert not bad, bad; print(len(a), 'brains, all on a locked interface', sorted(pins))"
+
+      - name: Build the static showcase
+        run: python web/build.py
+
+      # pinned to a commit SHA: the deploy token goes to this action, so a moved tag must not change what runs
+      - name: Deploy to Azure Static Web Apps
+        id: deploy
+        if: github.ref == 'refs/heads/master' && github.event_name != 'pull_request'
+        uses: Azure/static-web-apps-deploy@4d27395796ac319302594769cfe812bd207490b1 # v1
+        with:
+          azure_static_web_apps_api_token: ${{ secrets.AZURE_STATIC_WEB_APPS_API_TOKEN }}
+          action: upload
+          app_location: web/dist
+          skip_app_build: true
+          skip_api_build: true
+
+      - name: Smoke check live site
+        if: steps.deploy.outcome == 'success'
+        env:
+          URL: ${{ steps.deploy.outputs.static_web_app_url }}
+        run: |
+          for i in $(seq 1 20); do
+            if curl -fsSI --max-time 30 "$URL/" | grep -qi "^x-commit: $GITHUB_SHA"               && curl -fsS --max-time 30 "$URL/" | grep -q "<title>PoBoxUnreal</title>"               && curl -fsS --max-time 30 "$URL/diag" | grep -q "System status"               && curl -fsSI --max-time 30 "$URL/assets/opening_bell_two_r1.png" > /dev/null; then
+              echo "Live: $URL (X-Commit $GITHUB_SHA), / and /diag served"; exit 0
+            fi
+            sleep 15
+          done
+          echo "$URL did not serve X-Commit $GITHUB_SHA"; exit 1

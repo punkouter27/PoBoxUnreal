@@ -25,3 +25,6 @@ MUJOCO_LOG.TXT
 
 # Blender backups
 *.blend1
+
+# Static showcase build output (web/build.py)
+web/dist/

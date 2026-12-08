@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PoBoxUnreal</title>
+  <meta name="description" content="Physics boxing in Unreal Engine 5.8: two Unitree R1 robots simulated in MuJoCo, driven by one UNITE brain.">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="po-header">
+    <a class="po-title" href="/">PoBoxUnreal</a>
+    <nav><a href="/diag">Status</a><a href="https://github.com/punkouter27/PoBoxUnreal">Source</a></nav>
+  </header>
+
+  <main>
+    <h1>PoBoxUnreal</h1>
+    <p class="tagline">Two Unitree R1 humanoids box in a pro ring: MuJoCo simulates them, one UNITE brain drives both, Unreal Engine 5.8 films it.</p>
+
+    <p>PoBoxUnreal rebuilds PoBox, the physics boxing simulator, in Unreal Engine 5.8 on UNITE. MuJoCo 4.1.0, through the
+      URLab plugin, simulates two Unitree R1 A5 robots; one ONNX brain on NNE's ONNX Runtime CPU backend drives both at 50 Hz.
+      Every brain it runs uses the universal 131-observation / 28-action UNITE interface, so a brain can move between Po
+      Unreal apps, PoRobotTrain and, through PoRobotTrain's deploy gate, the physical R1.</p>
+    <p>A bout is a walk-on and three rounds of 45 s. A fall is a knockdown and the referee counts to ten; three knockdowns
+      in a round is a TKO, otherwise the fewest knockdowns wins. Results feed an Elo ladder and an 8-slot cup. It runs on the
+      desktop; this page shows engine renders, not a browser build.</p>
+
+    <section class="facts" aria-label="Key facts">
+      <div><h2>Physics</h2><p>MuJoCo 4.1.0 in Unreal through URLab; Chaos stays off the robots</p></div>
+      <div><h2>Brain</h2><p>One UNITE ONNX policy, 131 obs / 28 actions, 50 Hz on NNE CPU</p></div>
+      <div><h2>Bout</h2><p>3 rounds of 45 s, a ten count per knockdown, TKO at three</p></div>
+      <div><h2>Status</h2><p>First attempt: the R1s cannot stay up yet; a longer UNITE stand run is next</p></div>
+    </section>
+
+    <h2 class="section">Screenshots</h2>
+    <div class="shots">
+      <figure><a href="assets/opening_bell_two_r1.png"><img src="assets/opening_bell_two_r1.png" alt="Red and blue R1 robots facing each other in the ring at the opening bell" loading="lazy"></a>
+        <figcaption>The opening bell: red and blue R1 in the ring, round clock and knockdowns on the scoreboard</figcaption></figure>
+      <figure><a href="assets/referee_count.png"><img src="assets/referee_count.png" alt="Both R1 robots down on the canvas while the referee counts two" loading="lazy"></a>
+        <figcaption>Both down: the referee's count, and a reset in the corner at ten</figcaption></figure>
+      <figure><a href="assets/home_ladder.png"><img src="assets/home_ladder.png" alt="Home screen with the Elo ladder over the ring" loading="lazy"></a>
+        <figcaption>The home screen: the Elo ladder and the PoBox Cup</figcaption></figure>
+    </div>
+
+    <h2 class="section">Source</h2>
+    <p><a href="https://github.com/punkouter27/PoBoxUnreal">github.com/punkouter27/PoBoxUnreal</a>. Brains are trained
+      centrally with UNITE in PoPunkouterSoftware; this app only loads them.</p>
+  </main>
+
+  <footer class="po-version" id="po-version"></footer>
+  <script src="site.js"></script>
+</body>
+</html>
