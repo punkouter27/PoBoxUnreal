@@ -16,8 +16,8 @@ See [docs/AGENTS_REFERENCE.md](docs/AGENTS_REFERENCE.md) for full commands, cont
   67/12 worm), valid sidecar + training card + `train_log.csv`. Runtime refuses mismatched hashes or non-portable foreign
   brains (R14/R41). Grandfathered `legacy` brains stay fenced, never migrated. If a creature has no contract (e.g. PoBox's
   eight 21-joint boxers), stop and report it (R28).
-- **Git & safety.** `master` only, single CI workflow (`.github/workflows/deploy.yml`). Never commit, push, use GCP, or
-  touch the physical R1 without explicit owner approval. Screenshots use engine renders in `SCREENSHOTS/`.
+- **Git & safety.** `master` only, single CI workflow (`.github/workflows/deploy.yml`). Never commit, push, use GCP, or touch the physical R1 without owner approval. Screenshots use engine renders in `SCREENSHOTS/`.
+- **Agent rules.** Only run tests related to recently changed functionality — never run ALL tests. Always ask 3 follow-up questions on the work just done. Any answer over 100 words must include a simple TL;DR of 20 words or less.
 
 ## Quick verification
 
