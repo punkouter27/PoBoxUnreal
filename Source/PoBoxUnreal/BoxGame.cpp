@@ -177,6 +177,8 @@ FVector ABoxPlayerController::FighterUE(int32 i) const
 
 void ABoxPlayerController::ClickHome()
 {
+	IdleS = 0.0;
+	if (bDemo) bDemo = false;
 	if (!bShowHome) return;
 	// the gear (upper right) opens the settings card; anywhere else dismisses the home overlay
 	float X, Y; int32 W, H;
@@ -279,6 +281,17 @@ void ABoxPlayerController::PlayerTick(float DeltaTime)
 	{
 		Autopilot(Red, Blue, DeltaTime);
 		Autopilot(Blue, Red, DeltaTime);
+	}
+	// 30 s idle attract mode: automatically enter demo mode when no input arrives
+	if (WasInputKeyJustPressed(EKeys::AnyKey))
+	{
+		IdleS = 0.0;
+		if (bDemo) bDemo = false;
+	}
+	else
+	{
+		IdleS += DeltaTime;
+		if (IdleS >= 30.0 && !bDemo && !bSelfTest) bDemo = true;
 	}
 	// the home overlay steps aside by itself so the simulation is visible without a click
 	if (bShowHome && !bSelfTest && SessionS > 5.0) DismissHome();
