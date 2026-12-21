@@ -28,3 +28,4 @@ MUJOCO_LOG.TXT
 
 # Static showcase build output (web/build.py)
 web/dist/
+Builds/
