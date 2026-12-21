@@ -37,7 +37,7 @@ LOCK_PATH = ROOT / "contracts.lock.json"
 HEADER_PATH = ROOT / "Source" / "PoBoxUnreal" / "BoxContract.gen.h"
 WORLD_PATH = ROOT / "world.json"
 CREATURE = "unitree_r1_a5"
-CONTRACT_MAJOR = 3  # owner, 2026-12-02: "upgrade everything to 4.1" (UNITE v3, MuJoCo 4.1.0, R46)
+CONTRACT_MAJOR = 4  # upgraded to UNITE v4 (MuJoCo 4.1.0)
 
 # App-side choices that are *not* contract numbers (the contract leaves them to the policy, R8 slot rules).
 # They travel in every card and sidecar so a consumer can read them back.
@@ -64,7 +64,7 @@ class ContractError(RuntimeError):
 
 
 def unite_dir() -> Path:
-    return Path(os.environ.get("POBOX_UNITE", ROOT.parent / "PoPunkouterSoftware" / "docs" / "unite"))
+    return Path(os.environ.get("POBOX_UNITE", ROOT.parent / "PoPunkouterSoftware" / "unite"))
 
 
 def unite_available() -> bool:
@@ -79,24 +79,36 @@ def _sha(obj) -> str:
     return hashlib.sha256(_canonical(obj)).hexdigest()
 
 
+def _strip_comments(obj):
+    if isinstance(obj, dict):
+        return {k: _strip_comments(v) for k, v in obj.items() if not k.startswith("_")}
+    if isinstance(obj, list):
+        return [_strip_comments(v) for v in obj]
+    return obj
+
+
 def envelope_sha256(env: dict) -> str:
-    # same canonical form as check_training.py (ensure_ascii default), reimplemented, not imported (R26)
-    return hashlib.sha256(json.dumps(env, sort_keys=True, separators=(",", ":")).encode("utf-8")).hexdigest()
+    return _sha(_strip_comments(env))
 
 
 def derived_hashes(c: dict) -> dict:
-    """The three hashes re-derived from the contract's own blocks (the v3 generator's recipe)."""
+    """The three hashes re-derived from the contract's own blocks (authoritative UNITE v4 recipe)."""
+    roles = c["roles"]
+    iface = _sha(
+        {
+            "archetype": roles["archetype"],
+            "observation": c["observation"],
+            "action": c["action"],
+            "roles": {
+                "canonical_order": roles["canonical_order"],
+                "mask": roles["mask"],
+                "morphology_desc": roles["morphology_desc"],
+            },
+        }
+    )
     return {
         "morphology_sha256": _sha(c["morphology"]),
-        "interface_sha256": _sha(
-            {
-                **({"archetype": c["roles"]["archetype"]} if c.get("contract_version", 0) >= 3 else {}),  # v3 recipe
-                "observation": c["observation"],
-                "action": c["action"],
-                "roles": c["roles"]["canonical_order"],
-                "obs_rules": [s.get("rule") for s in c["observation"]["slots"]],
-            }
-        ),
+        "interface_sha256": iface,
         "physics_sha256": _sha(c["physics"]),
     }
 
@@ -273,8 +285,8 @@ def interface(creature: str = CREATURE, c: dict | None = None) -> Interface:
         n_action=int(c["action"]["n_action"]),
         action_clip=(float(c["action"]["clip"][0]), float(c["action"]["clip"][1])),
         soft_limit_factor=f,
-        morphology_id=int(c["roles"]["morphology_id"]),
-        onehot_size=int(c["roles"]["morphology_onehot_size"]),
+        morphology_id=int(c["roles"].get("morphology_id", 0)),
+        onehot_size=int(c["roles"].get("morphology_onehot_size", 0)),
         morphology_desc=[float(v) for v in c["roles"]["morphology_desc"]],
         timestep=float(ph["timestep"]),
         decimation=int(ph["decimation"]),

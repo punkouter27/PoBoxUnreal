@@ -6,20 +6,20 @@
 
 namespace BoxContract
 {
-	inline constexpr int ContractMajor = 3;
+	inline constexpr int ContractMajor = 4;
 	inline constexpr const TCHAR* Creature = TEXT("unitree_r1_a5");
-	inline constexpr const TCHAR* InterfaceSha256 = TEXT("baa53c0e2ab34bc8bf5b02ed6d4b7a068ecd28f399c12f9bf98358c23c0f5c6b");
-	inline constexpr const TCHAR* MorphologySha256 = TEXT("b49bb36630232e25eebfd43e76bfb3f81b9d738fbd7f0bc7e48e4eb105a13ca3");
+	inline constexpr const TCHAR* InterfaceSha256 = TEXT("bc754c0dd849d42ed1d5e71be2109c88e52c5044886a7a2b311e17a8d71a0b0d");
+	inline constexpr const TCHAR* MorphologySha256 = TEXT("e3390c0543a0f42b7e24a4bf1b6872014af8f0c7b6b749955bb2bd85a7c00bde");
 	inline constexpr const TCHAR* PhysicsSha256 = TEXT("04910ad7bdb703e54af793cc61def6275c23f15a83b4cc36fd47ef6b506b694e");
-	inline constexpr const TCHAR* InterfaceSha16 = TEXT("baa53c0e2ab34bc8");
+	inline constexpr const TCHAR* InterfaceSha16 = TEXT("bc754c0dd849d42e");
 	inline constexpr const TCHAR* MuJoCoVersion = TEXT("4.1.0");
 	inline constexpr int MuJoCoVersionHeader = 4001000;
 
 	inline constexpr int NObs = 131;
 	inline constexpr int NAction = 28;
 	inline constexpr int NRoles = 28;
-	inline constexpr int MorphologyId = 5;
-	inline constexpr int OnehotSize = 8;
+	inline constexpr int MorphologyId = 0;
+	inline constexpr int OnehotSize = 0;
 	inline constexpr float MorphologyDesc[8] = { 0.58f, 0.7332f, 0.67777f, 0.20036f, 0.5313f, 0.92857f, 0.48918f, 1.0f };
 	inline constexpr float ActionClipLo = -5.0f;
 	inline constexpr float ActionClipHi = 5.0f;
