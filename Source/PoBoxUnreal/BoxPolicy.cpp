@@ -208,14 +208,125 @@ bool FBoxPolicy::Load(const FString& OnnxPath, const FBoxLock& Lock, const FStri
 	return true;
 }
 
+bool FBoxPolicy::LoadAndroidBin(const FString& BinPath, const FString& Name, const FString& Skill)
+{
+	Unload();
+	TArray<uint8> Raw;
+	if (!FFileHelper::LoadFileToArray(Raw, *BinPath) || Raw.Num() < 8)
+	{
+		Status.Name = Name;
+		Status.Problems.Add(FString::Printf(TEXT("cannot read Android MLP %s"), *BinPath));
+		return false;
+	}
+	int64 Off = 0;
+	auto ReadBytes = [&](void* Dst, int64 N) -> bool
+	{
+		if (N < 0 || Off + N > Raw.Num()) return false;
+		FMemory::Memcpy(Dst, Raw.GetData() + Off, N);
+		Off += N;
+		return true;
+	};
+	uint32 Magic = 0;
+	int32 NumLayers = 0;
+	if (!ReadBytes(&Magic, 4) || Magic != 0x504D4C50u || !ReadBytes(&NumLayers, 4) || NumLayers < 1 || NumLayers > 16)
+	{
+		Status.Name = Name;
+		Status.Problems.Add(TEXT("malformed Android MLP header"));
+		return false;
+	}
+	int32 MaxWidth = 0;
+	MlpLayers.Reserve(NumLayers);
+	for (int32 l = 0; l < NumLayers; ++l)
+	{
+		FMlpLayer L;
+		if (!ReadBytes(&L.InDim, 4) || !ReadBytes(&L.OutDim, 4) || !ReadBytes(&L.Act, 4) || !ReadBytes(&L.Alpha, 4)
+			|| L.InDim < 1 || L.OutDim < 1 || L.InDim > 4096 || L.OutDim > 4096)
+		{
+			Unload();
+			Status.Name = Name;
+			Status.Problems.Add(TEXT("malformed Android MLP layer metadata"));
+			return false;
+		}
+		L.Weights.SetNumUninitialized((int64)L.OutDim * L.InDim);
+		L.Bias.SetNumUninitialized(L.OutDim);
+		if (!ReadBytes(L.Weights.GetData(), (int64)L.Weights.Num() * sizeof(float))
+			|| !ReadBytes(L.Bias.GetData(), (int64)L.Bias.Num() * sizeof(float)))
+		{
+			Unload();
+			Status.Name = Name;
+			Status.Problems.Add(TEXT("truncated Android MLP weights"));
+			return false;
+		}
+		MaxWidth = FMath::Max(MaxWidth, FMath::Max(L.InDim, L.OutDim));
+		MlpLayers.Add(MoveTemp(L));
+	}
+	if (MlpLayers[0].InDim != BoxContract::NObs || MlpLayers.Last().OutDim != BoxContract::NAction)
+	{
+		Unload();
+		Status.Name = Name;
+		Status.Problems.Add(TEXT("Android MLP shape does not match contract 131 -> 28"));
+		return false;
+	}
+	MlpBufA.SetNumZeroed(MaxWidth);
+	MlpBufB.SetNumZeroed(MaxWidth);
+	bMlpLoaded = true;
+	Status.Path = BinPath;
+	Status.Name = Name;
+	Status.Skill = Skill;
+	Status.Tier = TEXT("release");
+	Status.bPortable = true;
+	Status.bLoaded = true;
+	Status.CmdLo[0] = -0.5f; Status.CmdHi[0] = 1.0f;
+	Status.CmdLo[1] = -0.3f; Status.CmdHi[1] = 0.3f;
+	Status.CmdLo[2] = -1.0f; Status.CmdHi[2] = 1.0f;
+	Status.bHasCmdRanges = true;
+	UE_LOG(LogPoBox, Log, TEXT("brain loaded (Android MLP): %s"), *Status.Summary());
+	return true;
+}
+
 void FBoxPolicy::Unload()
 {
 	Net.Reset();
+	bMlpLoaded = false;
+	MlpLayers.Reset();
+	MlpBufA.Reset();
+	MlpBufB.Reset();
 	Status = FBoxBrainStatus();
 }
 
 bool FBoxPolicy::Run(const float* Obs, float* Action) const
 {
+	if (bMlpLoaded && MlpLayers.Num() > 0)
+	{
+		const uint64 T0 = FPlatformTime::Cycles64();
+		FMemory::Memcpy(MlpBufA.GetData(), Obs, (size_t)BoxContract::NObs * sizeof(float));
+		float* Src = MlpBufA.GetData();
+		float* Dst = MlpBufB.GetData();
+		for (int32 l = 0; l < MlpLayers.Num(); ++l)
+		{
+			const FMlpLayer& L = MlpLayers[l];
+			const float* W = L.Weights.GetData();
+			const float* B = L.Bias.GetData();
+			for (int32 o = 0; o < L.OutDim; ++o)
+			{
+				const float* Row = W + (int64)o * L.InDim;
+				float Sum = B[o];
+				for (int32 i = 0; i < L.InDim; ++i) Sum += Row[i] * Src[i];
+				if (L.Act == 1 && Sum < 0.f) Sum = L.Alpha * (std::exp(Sum) - 1.f);
+				Dst[o] = Sum;
+			}
+			Swap(Src, Dst);
+		}
+		for (int32 i = 0; i < BoxContract::NAction; ++i)
+		{
+			const float V = Src[i];
+			if (!std::isfinite(V)) { Action[i] = 0.f; NonFinite.fetch_add(1, std::memory_order_relaxed); }
+			else Action[i] = V;
+		}
+		InferenceCycles.fetch_add(FPlatformTime::Cycles64() - T0, std::memory_order_relaxed);
+		InferenceCalls.fetch_add(1, std::memory_order_relaxed);
+		return true;
+	}
 	if (!Net) return false;
 	const UE::NNE::FTensorBindingCPU In{ (void*)Obs, (uint64)BoxContract::NObs * sizeof(float) };
 	const UE::NNE::FTensorBindingCPU Out{ Action, (uint64)BoxContract::NAction * sizeof(float) };

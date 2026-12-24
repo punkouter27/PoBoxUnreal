@@ -52,12 +52,14 @@ public:
 
 	/** Verify, then create the NNE ORT-CPU instance and fix the tensor shapes. Allocates here, never in Run. */
 	bool Load(const FString& OnnxPath, const FBoxLock& Lock, const FString& RegistryPath);
+	/** Zero-allocation feed-forward ELU MLP loader for platforms without NNERuntimeORT (Android ARM64). */
+	bool LoadAndroidBin(const FString& BinPath, const FString& Name = TEXT("unitree_r1_a5_footwork_v1"), const FString& Skill = TEXT("footwork"));
 	void Unload();
 
 	/** 131 floats in, 28 out. No allocation. Non-finite outputs are zeroed and counted. */
 	bool Run(const float* Obs, float* Action) const;
 
-	bool IsLoaded() const { return Net.IsValid(); }
+	bool IsLoaded() const { return Net.IsValid() || bMlpLoaded; }
 	const FBoxBrainStatus& GetStatus() const { return Status; }
 
 	static FString DefaultRegistryPath();
@@ -70,6 +72,19 @@ public:
 	mutable std::atomic<uint64> RunAllocs{ 0 };	// allocations inside RunSync (NNE + ONNX Runtime), counted when BoxAlloc is on
 
 private:
+	struct FMlpLayer
+	{
+		int32 InDim = 0;
+		int32 OutDim = 0;
+		int32 Act = 0;	// 0 = linear, 1 = ELU
+		float Alpha = 1.f;
+		TArray<float> Weights;
+		TArray<float> Bias;
+	};
 	TSharedPtr<UE::NNE::IModelInstanceCPU> Net;
+	bool bMlpLoaded = false;
+	TArray<FMlpLayer> MlpLayers;
+	mutable TArray<float> MlpBufA;
+	mutable TArray<float> MlpBufB;
 	FBoxBrainStatus Status;
 };

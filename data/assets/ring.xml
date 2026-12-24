@@ -5,7 +5,7 @@
        priority 1 / condim 6 collision class, so every creature-world contact is condim 3 with the host's
        friction/solref/solimp (PRD §5). The option block is the contract's physics.option (checked by tests). -->
   <compiler angle="radian" autolimits="true"/>
-  <include file="../../../PoPunkouterSoftware/docs/unite/creatures/unitree_r1_a5/creature.xml"/>
+  <include file="../../../PoPunkouterSoftware/unite/creatures/unitree_r1_a5/creature.xml"/>
   <option timestep="0.005" integrator="implicitfast" cone="pyramidal" solver="Newton" jacobian="auto"
           iterations="10" ls_iterations="20" impratio="1" tolerance="1e-8" gravity="0 0 -9.81"/>
   <default>

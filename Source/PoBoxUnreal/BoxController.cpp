@@ -86,12 +86,17 @@ FString UBoxController::ResolveBrainPath() const
 	{
 		const TArray<TSharedPtr<FJsonValue>>* Agents = nullptr;
 		if (Reg->TryGetArrayField(TEXT("agents"), Agents) || Reg->TryGetArrayField(TEXT("policies"), Agents))
-			for (int32 i = Agents->Num() - 1; i >= 0; --i)	// the newest current own brain; legacy ones are fenced (R22)
+			for (int32 i = Agents->Num() - 1; i >= 0; --i)	// the newest current own brain or portable R1 release brain; legacy ones are fenced (R22)
 			{
 				const TSharedPtr<FJsonObject> O = (*Agents)[i]->AsObject();
-				FString App, P, Status;
-				if (O.IsValid() && O->TryGetStringField(TEXT("status"), Status) && Status == TEXT("legacy")) continue;
-				if (O.IsValid() && O->TryGetStringField(TEXT("app"), App) && App == TEXT("PoBoxUnreal") && O->TryGetStringField(TEXT("path"), P))
+				FString App, P, Status, Creature;
+				bool bPortable = false;
+				if (!O.IsValid()) continue;
+				if (O->TryGetStringField(TEXT("status"), Status) && Status == TEXT("legacy")) continue;
+				if (O->TryGetStringField(TEXT("app"), App) && App == TEXT("PoBoxUnreal") && O->TryGetStringField(TEXT("path"), P))
+					return ProjectPath(P);
+				if (O->TryGetStringField(TEXT("creature"), Creature) && Creature == BoxContract::Creature
+					&& O->TryGetBoolField(TEXT("portable"), bPortable) && bPortable && O->TryGetStringField(TEXT("path"), P))
 					return ProjectPath(P);
 			}
 	}
@@ -315,8 +320,15 @@ void UBoxController::Bind(mjModel* m, mjData* d, const TMap<int32, UMjActuator*>
 	}
 
 	const FString Brain = ResolveBrainPath();
-	const bool bBrain = !Brain.IsEmpty() && Policy.Load(Brain, FBoxLock::Load(), FBoxPolicy::DefaultRegistryPath());
-	if (Brain.IsEmpty()) UE_LOG(LogPoBox, Warning, TEXT("no brain configured: PD hold"));
+	bool bBrain = !Brain.IsEmpty() && Policy.Load(Brain, FBoxLock::Load(), FBoxPolicy::DefaultRegistryPath());
+#if PLATFORM_ANDROID
+	if (!bBrain)
+	{
+		const FString BinPath = FPaths::Combine(FPaths::ProjectContentDir(), TEXT("Data/unitree_r1_a5_footwork_v1.bin"));
+		bBrain = Policy.LoadAndroidBin(BinPath, TEXT("unitree_r1_a5_footwork_v1"), TEXT("footwork"));
+	}
+#endif
+	if (!bBrain && Brain.IsEmpty()) UE_LOG(LogPoBox, Warning, TEXT("no brain configured: PD hold"));
 	Mode.store(bBrain ? EBoxControlMode::Policy : EBoxControlMode::Hold);
 
 	bReady = bPrint && bAll && Fighters.Num() > 0;
