@@ -45,7 +45,11 @@ def export_mlp(onnx_path: Path, out_path: Path) -> None:
         if n.op_type != "Gemm":
             raise SystemExit(f"Unsupported op {n.op_type!r} at node {i} (expected Gemm)")
         attrs = {a.name: (a.f if a.type == 1 else a.i) for a in n.attribute}
-        if int(attrs.get("transB", 0)) != 1 or float(attrs.get("alpha", 1.0)) != 1.0 or float(attrs.get("beta", 1.0)) != 1.0:
+        if (
+            int(attrs.get("transB", 0)) != 1
+            or float(attrs.get("alpha", 1.0)) != 1.0
+            or float(attrs.get("beta", 1.0)) != 1.0
+        ):
             raise SystemExit(f"Unsupported Gemm attrs at node {i}: {attrs}")
         w = inits[n.input[1]]
         b = inits[n.input[2]]
