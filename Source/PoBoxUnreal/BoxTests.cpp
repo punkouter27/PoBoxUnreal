@@ -257,7 +257,7 @@ bool FBoxPolicyRefusal::RunTest(const FString&)
 	TestTrue(FString::Printf(TEXT("contracts.lock.json matches BoxContract.gen.h (%s)"), *Real.Error), Real.bMatchesHeader);
 
 	// a real foreign brain: UNITE's conforming R1 stand brain (no 'portable' in its sidecar) must be refused (R41)
-	const FString Unite = FPaths::ConvertRelativePathToFull(FPaths::Combine(FPaths::ProjectDir(), TEXT("../PoPunkouterSoftware/docs/unite/runs/ppo-r1-edu-stand/policy.onnx")));
+	const FString Unite = FPaths::ConvertRelativePathToFull(FPaths::Combine(FPaths::ProjectDir(), TEXT("../PoPunkouterSoftware/unite/runs/ppo-r1-edu-stand/policy.onnx")));
 	if (FPaths::FileExists(Unite))
 	{
 		TestFalse(TEXT("UNITE ppo-r1-edu-stand (foreign, not portable): refused"), FBoxPolicy::Verify(Unite, Real, FBoxPolicy::DefaultRegistryPath(), S));

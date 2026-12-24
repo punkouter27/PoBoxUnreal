@@ -778,7 +778,7 @@ void ABoxHUD::DrawWormHUD()
 	const float CanvasW = Canvas->ClipX, CanvasH = Canvas->ClipY;
 	Panel(24, 20, 560, 102, FLinearColor(0.02f, 0.03f, 0.05f, 0.82f));
 	Panel(24, 20, 6, 102, FLinearColor(0.22f, 0.78f, 0.60f, 1.f));
-	Text(TEXT("PoBoxUnreal  ·  UNITE v3.2 WORM3"), 42, 28, FLinearColor::White, 1.15f);
+	Text(TEXT("PoBoxUnreal  ·  UNITE v4 WORM3"), 42, 28, FLinearColor::White, 1.15f);
 	if (W)
 	{
 		Text(FString::Printf(TEXT("Brain: %s"), *W->GetStatusLine()), 42, 62, FLinearColor(0.75f, 0.92f, 0.86f), 0.85f);
