@@ -62,6 +62,15 @@ ABoxPlayerController::ABoxPlayerController()
 void ABoxPlayerController::BeginPlay()
 {
 	Super::BeginPlay();
+#if PLATFORM_ANDROID
+	if (GEngine)
+	{
+		GEngine->bEnableOnScreenDebugMessages = false;
+	}
+	ConsoleCommand(TEXT("DisableAllScreenMessages"));
+	ConsoleCommand(TEXT("r.BloomQuality 0"));
+	ConsoleCommand(TEXT("r.EyeAdaptationQuality 0"));
+#endif
 	Visual = VisualOf(TEXT("red_"));
 	FActorSpawnParameters P;
 	P.Name = TEXT("BroadcastCamera");
@@ -388,23 +397,28 @@ void ABoxPlayerController::UpdateCamera(float DeltaTime)
 		return;
 	}
 
-	// broadcast director: hard cuts between three shots every 6-10 s
+	// broadcast director: hard cuts between shots every 6-10 s
+	int32 VW = 0, VH = 0;
+	GetViewportSize(VW, VH);
+	const bool bPortrait = VH > VW && VW > 0;
 	NextCutS -= DeltaTime;
 	if (NextCutS <= 0.0)
 	{
 		const EBoxShot Was = Shot;
-		do { Shot = (EBoxShot)FMath::RandRange(0, 2); } while (Shot == Was);
+		do { Shot = (EBoxShot)FMath::RandRange(0, bPortrait ? 1 : 2); } while (Shot == Was && !bPortrait);
+		if (bPortrait && Shot == EBoxShot::Ringside) Shot = EBoxShot::TwoShot;
 		NextCutS = FMath::FRandRange(6.0, 10.0);
 		ShotYaw = FMath::FRandRange(-160.f, -40.f) + (FMath::RandBool() ? 0.f : 180.f);
 	}
 	FVector Pos;
 	FVector Look = Focus;
-	switch (Shot)
+	const EBoxShot ActiveShot = (bPortrait && Shot == EBoxShot::Ringside) ? EBoxShot::Wide : Shot;
+	switch (ActiveShot)
 	{
 	case EBoxShot::Wide:
 	{
-		const FRotator R(-26.f, ShotYaw, 0.f);
-		Pos = Focus - R.Vector() * 880.0;
+		const FRotator R(bPortrait ? -28.f : -26.f, ShotYaw, 0.f);
+		Pos = Focus - R.Vector() * (bPortrait ? 1275.0 : 880.0);
 		break;
 	}
 	case EBoxShot::Ringside:	// low, from the apron, looking up at the fighters
@@ -422,7 +436,8 @@ void ABoxPlayerController::UpdateCamera(float DeltaTime)
 		FVector Perp = FVector::CrossProduct(Line.GetSafeNormal(), FVector::UpVector);
 		if (Perp.IsNearlyZero()) Perp = FVector(0, 1, 0);
 		if (FVector::DotProduct(Perp, FRotator(0.f, ShotYaw, 0.f).Vector()) > 0.0) Perp = -Perp;
-		Pos = FVector(Focus.X, Focus.Y, 0.0) + Perp * FMath::Clamp(0.9 * Sep + 230.0, 260.0, 520.0) + FVector(0, 0, 165.0);
+		const double Dist = FMath::Clamp(0.9 * Sep + 230.0, 260.0, 520.0) * (bPortrait ? 1.45 : 1.0);
+		Pos = FVector(Focus.X, Focus.Y, 0.0) + Perp * Dist + FVector(0, 0, bPortrait ? 210.0 : 165.0);
 		Look = FVector(Focus.X, Focus.Y, FMath::Max(Focus.Z, 40.0) + 10.0);	// follows them down to the canvas
 		break;
 	}
@@ -700,18 +715,36 @@ void ABoxHUD::DrawBout()
 	const FBoxBout& B = PC->GetBout();
 	const float W = Canvas->ClipX, H = Canvas->ClipY, Cx = W * 0.5f;
 
-	// the scoreboard (top centre)
-	const float Bw = 620.f, Bx = Cx - 0.5f * Bw;
-	Panel(Bx, 14, Bw, 76, FLinearColor(0.03f, 0.03f, 0.05f, 0.82f));
-	Panel(Bx, 14, 8, 76, RedCol);
-	Panel(Bx + Bw - 8, 14, 8, 76, BlueCol);
-	Text(B.Names[0].ToUpper(), Bx + 24, 22, RedCol, 1.15f);
-	Text(FString::Printf(TEXT("KD %d"), B.TotalKnockdowns[0]), Bx + 24, 54, Ink, 0.95f);
+	// persistent compact corner chrome (top-left title, top-right gear, bottom-right build stamp)
+	Text(TEXT("PoBoxUnreal"), 20, 18, FLinearColor::White, 1.0f);
+	{
+		const FVector2D G(W - 36.f, 32.f);
+		for (int32 k = 0; k < 8; ++k)
+		{
+			const float A = k * PI / 4.f;
+			FCanvasTileItem Tooth(G + FVector2D(FMath::Cos(A), FMath::Sin(A)) * 12.f - FVector2D(3.f, 3.f), FVector2D(6.f, 6.f), FLinearColor::White);
+			Canvas->DrawItem(Tooth);
+		}
+		FCanvasNGonItem Ring(G, FVector2D(10.f, 10.f), 16, FLinearColor::White);
+		Canvas->DrawItem(Ring);
+		FCanvasNGonItem Hole(G, FVector2D(4.f, 4.f), 12, FLinearColor(0.05f, 0.05f, 0.08f));
+		Canvas->DrawItem(Hole);
+	}
+	Text(TEXT(POBOX_BUILD_VERSION), W - 92, H - 36, FLinearColor(0.85f, 0.85f, 0.9f), 0.95f);
+
+	// the scoreboard (top centre, clamped for portrait viewports)
+	const float Bw = FMath::Min(620.f, W - 32.f), Bx = Cx - 0.5f * Bw;
+	const float By = (W < 760.f) ? 60.f : 14.f;
+	Panel(Bx, By, Bw, 76, FLinearColor(0.03f, 0.03f, 0.05f, 0.82f));
+	Panel(Bx, By, 8, 76, RedCol);
+	Panel(Bx + Bw - 8, By, 8, 76, BlueCol);
+	Text(B.Names[0].ToUpper(), Bx + 24, By + 8, RedCol, 1.05f);
+	Text(FString::Printf(TEXT("KD %d"), B.TotalKnockdowns[0]), Bx + 24, By + 40, Ink, 0.9f);
 	float Tw = 0.f, Th = 0.f;
-	Canvas->TextSize(GEngine->GetMediumFont(), B.Names[1].ToUpper(), Tw, Th, 1.15f, 1.15f);
-	Text(B.Names[1].ToUpper(), Bx + Bw - 24 - Tw, 22, BlueCol, 1.15f);
-	Canvas->TextSize(GEngine->GetMediumFont(), TEXT("KD 0"), Tw, Th, 0.95f, 0.95f);
-	Text(FString::Printf(TEXT("KD %d"), B.TotalKnockdowns[1]), Bx + Bw - 24 - Tw, 54, Ink, 0.95f);
+	Canvas->TextSize(GEngine->GetMediumFont(), B.Names[1].ToUpper(), Tw, Th, 1.05f, 1.05f);
+	Text(B.Names[1].ToUpper(), Bx + Bw - 24 - Tw, By + 8, BlueCol, 1.05f);
+	Canvas->TextSize(GEngine->GetMediumFont(), TEXT("KD 0"), Tw, Th, 0.9f, 0.9f);
+	Text(FString::Printf(TEXT("KD %d"), B.TotalKnockdowns[1]), Bx + Bw - 24 - Tw, By + 40, Ink, 0.9f);
 	FString Mid;
 	switch (B.Phase)
 	{
@@ -721,8 +754,8 @@ void ABoxHUD::DrawBout()
 	case EBoutPhase::Stool: Mid = FString::Printf(TEXT("STOOL  %s"), *Clock(B.PhaseLeftS)); break;
 	case EBoutPhase::Result: Mid = TEXT("RESULT"); break;
 	}
-	TextC(Mid, Cx, 26, FLinearColor::White, 1.2f);
-	TextC(B.CupStage(), Cx, 58, Dim, 0.8f);
+	TextC(Mid, Cx, By + 12, FLinearColor::White, 1.05f);
+	TextC(B.CupStage(), Cx, By + 44, Dim, 0.78f);
 
 	if (B.Phase == EBoutPhase::Knockdown)
 	{
@@ -767,8 +800,10 @@ void ABoxHUD::DrawDiag()
 
 void ABoxHUD::DrawControls()
 {
+#if !PLATFORM_ANDROID
 	Text(TEXT("Simulation: both R1s run themselves    C camera  M mannequin  P proxy  Tab diag"), 24, Canvas->ClipY - 36,
 		FLinearColor(0.85f, 0.85f, 0.9f, 0.85f), 0.8f);
+#endif
 }
 
 void ABoxHUD::DrawWormHUD()
