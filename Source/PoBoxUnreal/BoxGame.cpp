@@ -9,9 +9,13 @@
 #include "Camera/CameraActor.h"
 #include "Camera/CameraComponent.h"
 #include "Components/AudioComponent.h"
+#include "Components/LightComponent.h"
+#include "Components/RectLightComponent.h"
+#include "Components/SpotLightComponent.h"
 #include "Engine/Canvas.h"
 #include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"
+#include "Engine/Light.h"
 #include "EngineUtils.h"
 #include "GameFramework/SpectatorPawn.h"
 #include "HAL/FileManager.h"
@@ -69,7 +73,17 @@ void ABoxPlayerController::BeginPlay()
 	}
 	ConsoleCommand(TEXT("DisableAllScreenMessages"));
 	ConsoleCommand(TEXT("r.BloomQuality 0"));
-	ConsoleCommand(TEXT("r.EyeAdaptationQuality 0"));
+	for (TActorIterator<ALight> It(GetWorld()); It; ++It)
+	{
+		if (USpotLightComponent* Spot = It->FindComponentByClass<USpotLightComponent>())
+		{
+			Spot->SetIntensity(FMath::Min(Spot->Intensity * 0.02f, 800.f));
+		}
+		else if (URectLightComponent* Rect = It->FindComponentByClass<URectLightComponent>())
+		{
+			Rect->SetIntensity(FMath::Min(Rect->Intensity * 0.25f, 4.f));
+		}
+	}
 #endif
 	Visual = VisualOf(TEXT("red_"));
 	FActorSpawnParameters P;
@@ -715,23 +729,6 @@ void ABoxHUD::DrawBout()
 	const FBoxBout& B = PC->GetBout();
 	const float W = Canvas->ClipX, H = Canvas->ClipY, Cx = W * 0.5f;
 
-	// persistent compact corner chrome (top-left title, top-right gear, bottom-right build stamp)
-	Text(TEXT("PoBoxUnreal"), 20, 18, FLinearColor::White, 1.0f);
-	{
-		const FVector2D G(W - 36.f, 32.f);
-		for (int32 k = 0; k < 8; ++k)
-		{
-			const float A = k * PI / 4.f;
-			FCanvasTileItem Tooth(G + FVector2D(FMath::Cos(A), FMath::Sin(A)) * 12.f - FVector2D(3.f, 3.f), FVector2D(6.f, 6.f), FLinearColor::White);
-			Canvas->DrawItem(Tooth);
-		}
-		FCanvasNGonItem Ring(G, FVector2D(10.f, 10.f), 16, FLinearColor::White);
-		Canvas->DrawItem(Ring);
-		FCanvasNGonItem Hole(G, FVector2D(4.f, 4.f), 12, FLinearColor(0.05f, 0.05f, 0.08f));
-		Canvas->DrawItem(Hole);
-	}
-	Text(TEXT(POBOX_BUILD_VERSION), W - 92, H - 36, FLinearColor(0.85f, 0.85f, 0.9f), 0.95f);
-
 	// the scoreboard (top centre, clamped for portrait viewports)
 	const float Bw = FMath::Min(620.f, W - 32.f), Bx = Cx - 0.5f * Bw;
 	const float By = (W < 760.f) ? 60.f : 14.f;
@@ -831,6 +828,23 @@ void ABoxHUD::DrawHUD()
 	if (!PC || !Canvas) return;
 	if (PC->IsWormMode()) { DrawWormHUD(); return; }
 	if (PC->bShowHome) { DrawCorners(); return; }
+	// persistent compact corner chrome (top-left title, top-right gear, bottom-right build stamp)
+	{
+		const float W = Canvas->ClipX, H = Canvas->ClipY;
+		Text(TEXT("PoBoxUnreal"), 20, 18, FLinearColor::White, 1.0f);
+		const FVector2D G(W - 36.f, 32.f);
+		for (int32 k = 0; k < 8; ++k)
+		{
+			const float A = k * PI / 4.f;
+			FCanvasTileItem Tooth(G + FVector2D(FMath::Cos(A), FMath::Sin(A)) * 12.f - FVector2D(3.f, 3.f), FVector2D(6.f, 6.f), FLinearColor::White);
+			Canvas->DrawItem(Tooth);
+		}
+		FCanvasNGonItem Ring(G, FVector2D(10.f, 10.f), 16, FLinearColor::White);
+		Canvas->DrawItem(Ring);
+		FCanvasNGonItem Hole(G, FVector2D(4.f, 4.f), 12, FLinearColor(0.05f, 0.05f, 0.08f));
+		Canvas->DrawItem(Hole);
+		Text(TEXT(POBOX_BUILD_VERSION), W - 92, H - 36, FLinearColor(0.85f, 0.85f, 0.9f), 0.95f);
+	}
 	DrawBout();
 	if (PC->bShowDiag) DrawDiag();
 	DrawControls();
